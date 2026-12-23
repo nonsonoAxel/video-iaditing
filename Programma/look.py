@@ -6,11 +6,10 @@
   python Programma/look.py --cuts NOME                       prima/dopo ogni taglio del montaggio
 """
 import argparse
-import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from common import FONTS, StudioError, base_video, cli, ffmpeg, load_plan, owner_dir, probe, project_dir, rel
+from common import FONTS, StudioError, base_video, cli, ffmpeg, load_plan, owner_dir, probe, project_dir, rel, temp_dir
 
 FONT = "Montserrat-ExtraBold.ttf"
 
@@ -25,7 +24,7 @@ def sheet(video, times, folder, name, per_sheet=24):
     last = max(0.0, info["duration"] - 0.05)
     times = [min(max(0.0, t), last) for t in times]
     made = []
-    with tempfile.TemporaryDirectory() as tmp:
+    with temp_dir() as tmp:
         def grab(job):
             i, t = job
             label = (f"drawtext=fontfile={FONT}:text='{t:.2f}s':x=8:y=8:fontsize=26:fontcolor=white:"

@@ -5,7 +5,7 @@ Un assistente IA che monta i tuoi video sul tuo PC, nello stile di un video che 
 
 COSA TI SERVE
 - Un PC Windows. Una scheda NVIDIA è consigliata: senza funziona, ma più lentamente.
-- T3 Code oppure Claude Code, con l'accesso già fatto al tuo account Claude.
+- T3 Code, Claude Code oppure Codex, con l'accesso già fatto al tuo account Claude o ChatGPT.
 - Un video da usare come riferimento: il file, oppure il link.
 - Circa 10 GB liberi, più lo spazio per le copie delle clip.
 
@@ -14,7 +14,7 @@ COSA SCARICA E COSA CONSUMA
 La prima volta l'IA installa, dopo il tuo sì: Python, FFmpeg, le librerie (circa 2,4 GB) e il modello
 che riconosce le parole (circa 1,6 GB). Si fa una volta sola.
 
-Il montaggio lo decide l'IA, quindi consuma i token del tuo piano Claude. Un video complesso ne usa
+Il montaggio lo decide l'IA, quindi consuma i token del tuo piano. Un video complesso ne usa
 parecchi: tante clip, registrazioni lunghe, molti effetti, molte correzioni. Per spendere meno:
 - scegli poche clip, o di' tu quali momenti usare
 - lascia il ragionamento su Medium
@@ -29,6 +29,8 @@ LA PRIMA VOLTA
 2. Apri la cartella "video-iaditing" che trovi dentro:
    - T3 Code: aggiungi un nuovo progetto, scegli quella cartella e apri una chat nuova.
    - Claude Code (app): apri la sezione Code e scegli quella cartella.
+   - Codex: aggiungi un progetto e scegli quella cartella. Se Windows chiede i permessi di
+     amministratore è per la sandbox di Codex.
    Deve essere proprio "video-iaditing", altrimenti l'IA non trova le istruzioni.
 
 3. Scrivi:

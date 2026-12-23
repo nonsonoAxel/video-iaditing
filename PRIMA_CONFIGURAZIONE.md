@@ -31,6 +31,7 @@ Dopo il sì al riepilogo puoi installare. Di' prima cosa stai per installare e q
    .venv\Scripts\python.exe -m pip install -r Programma/requirements.txt
    ```
 3. Cartelle: `.venv\Scripts\python.exe Programma/reel.py setup --folder "<cartella di lavoro>" --clips "<cartella delle clip>"`. Senza `--clips` se le mette lui a mano.
+   La cartella di lavoro è fuori da questo progetto: se il tuo ambiente limita dove puoi scrivere o l'accesso a internet, chiedi l'autorizzazione e spiega a cosa serve.
 4. `Programma/reel.py check` finché dice "Tutto pronto".
 
 Spiegagli le cartelle con il percorso completo: `1 - Da montare` (solo se mette le clip a mano), `2 - Musica` (canzoni, se ne vuole), `3 - Video pronti` (qui trova i risultati). Le copie delle clip stanno in `Progetti/` dentro questa cartella: a video finito gli chiedi se cancellarle.

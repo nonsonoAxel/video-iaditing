@@ -20,7 +20,7 @@ Python: sempre `.venv\Scripts\python.exe` dalla root del repo.
 2. **Che video è e dove lo pubblichi?** Da qui ricavi formato (verticale o orizzontale) e durata: proponili. Se il riferimento dello stile ha un altro formato, dillo subito.
 3. **Con quale stile?** Uno di quelli già fatti, per nome, o uno nuovo da un altro video di riferimento (`NUOVO_STILE.md`).
 4. **Quali clip uso?** Proponi quelle nuove nella cartella solita, con quante sono e di che giorno ("le 8 di ieri sera"). Può dirti nomi, giorni o "tutte". Se questa volta è un'altra: `reel.py list --from "<cartella>"`. Le copi tu, gli originali restano dove sono.
-5. **I momenti belli li scegli tu o li cerco io?** Se li sceglie lui, gli bastano nome della clip e minuto.
+5. **I momenti belli li scegli tu o li cerco io?** Proponi di cercarli tu, e nelle risposte scrivi "li cerca l'IA" oppure "li sceglie l'utente". Se li sceglie lui, bastano nome della clip e minuto.
 6. **Cosa non deve finire nel video?** Fai esempi: parolacce, nomi, chat, voci degli amici.
 7. **Quale musica?** Solo se lo stile la usa. Elenca le canzoni in `2 - Musica` e proponine una. Usa solo file che ha già lui, non scaricarne: se la cartella è vuota, chiedigli di metterne una o proponi di montare senza. Di' il brano e se può dare problemi di copyright dove pubblica.
 

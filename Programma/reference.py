@@ -8,11 +8,10 @@ Le immagini si guardano con look.py: qui ci sono solo i numeri.
 import argparse
 import re
 import statistics
-import tempfile
 from pathlib import Path
 
 from analyze import extract_wav, transcribe
-from common import StudioError, cli, ffmpeg, probe
+from common import StudioError, cli, ffmpeg, probe, temp_dir
 from ritmo import tempo
 
 
@@ -55,7 +54,7 @@ def main():
         near = f"{sum(o < .07 for o in off)}/{len(off)} tagli entro 0,07 s da un battito (a caso sarebbero circa {.14 / beat * len(off):.0f})"
         print(f"Tempo stimato: {bpm:.1f} BPM; {near}. Conta solo se c'è musica ritmata")
     if a.parole:
-        with tempfile.TemporaryDirectory() as d:
+        with temp_dir() as d:
             wav = Path(d) / "a.wav"
             extract_wav(video, wav)
             for s in transcribe([("v", wav)])["v"]["sentences"]:

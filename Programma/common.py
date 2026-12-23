@@ -5,6 +5,8 @@ import re
 import shutil
 import subprocess
 import sys
+import uuid
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
@@ -28,7 +30,7 @@ class StudioError(Exception):
 
 # Ciò che serve solo al programma: nascosto in Esplora file, così l'utente vede stili, clip e video finiti.
 INTERNAL = {
-    ROOT: (".git", ".venv", ".gitattributes", ".gitignore", "*.md", "config.json", "Programma", "Condivisione"),
+    ROOT: (".git", ".venv", ".tmp", ".gitattributes", ".gitignore", "*.md", "config.json", "Programma", "Condivisione"),
     STYLES: ("Archivio", "*/inquadrature", "*/pacchetto", "*/*.json", "*/*.ps1"),
     PROJECTS: (".gitkeep", "*/analysis", "*/look", "*/zoom", "*/calibration", "*/*.log", "*/edit_plan*.json"),
 }
@@ -94,6 +96,17 @@ def out_dir(name):
 def final_video(name):
     """L'unico video in finale/: quello da pubblicare."""
     return out_dir(name) / f"{name}.mp4"
+
+
+@contextmanager
+def temp_dir():
+    """Cartella temporanea nel programma. Quelle di tempfile hanno permessi che la sandbox di Codex non può riaprire."""
+    d = ROOT / ".tmp" / uuid.uuid4().hex
+    d.mkdir(parents=True)
+    try:
+        yield d
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def work_dir(name):
