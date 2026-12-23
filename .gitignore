@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 /config.json
+/configurazione in corso.txt
 /Programma/ffmpeg/
 
 # Video, musica e stili restano sul PC di chi usa il programma

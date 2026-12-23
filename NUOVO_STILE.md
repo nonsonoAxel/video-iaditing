@@ -4,7 +4,7 @@ Si copia **il modo di montare**: ritmo, struttura, formato, testi, uso dell'audi
 
 ## 1. Procurati il video
 - **File:** usalo dov'è, senza modificarlo.
-- **Link:** `.venv\Scripts\python.exe -m pip install yt-dlp`, poi scaricalo in `Stili Video/<stile>/riferimento/` (fino a 1080p basta). Serve solo per l'analisi. Se il sito chiede l'accesso o blocca, non aggirarlo: chiedi il file all'utente.
+- **Link:** `.venv\Scripts\python.exe -m pip install yt-dlp`, poi `.venv\Scripts\python.exe -m yt_dlp -S res:1080 -o "Stili Video/<stile>/riferimento/video.%(ext)s" "<link>"`. Per `<stile>` scegli già tu un nome breve. Serve solo per l'analisi. Se il sito chiede l'accesso o blocca, non aggirarlo: chiedi il file, oppure un altro video simile.
 
 ## 2. Studialo
 1. `Programma/reference.py "<video>" --parole`: durata, tagli, neri, volume, tempo della musica, parole.
@@ -14,10 +14,12 @@ Si copia **il modo di montare**: ritmo, struttura, formato, testi, uso dell'audi
 Se non puoi sentire l'audio, dillo: genere e atmosfera della musica chiedili all'utente.
 
 ## 3. Confronta con l'utente
-In un messaggio breve: cosa hai visto, cosa riprenderai, cosa cambierà con le sue clip. Poi chiedi, una alla volta, solo le cose che il video non dice:
-- quali parti gli interessano davvero e cosa invece non vuole;
-- musica: la porta lui, o quale genere preferisce? Se la scegli tu, di' il brano e se dà problemi di copyright;
+In un messaggio breve: cosa hai visto, cosa riprenderai, cosa cambierà con le sue clip. Nello stesso messaggio chiedi, insieme, solo le cose che il video non dice:
+- quali parti gli interessano davvero e quali non vuole riprendere;
+- che genere di musica preferisce, se è diverso da quello del riferimento;
 - voci sue e degli amici: tenerle? con i sottotitoli?
+
+Canzone, clip e cosa tenere fuori cambiano a ogni video: stanno nelle "Domande per ogni video" di `AGENTS.md`, non qui.
 
 ## 4. Scrivi lo stile in `Stili Video/<nome stile>/`
 - **`REGOLE.md`:** come si monta, in frasi precise e misurate ("una clip ogni 3-6 s, stacco 1-2 s dopo il gol"), non impressioni. Separa **cosa resta sempre** da **cosa cambia a ogni video** (musica, durata, clip, finale): uno stile non è la copia di un solo video.

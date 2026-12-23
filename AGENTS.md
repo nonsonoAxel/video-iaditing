@@ -1,7 +1,39 @@
-# video-ai-studio
+# Video IA.diting
 
 Montaggio semi-automatico su Windows. L'agente decide in `edit_plan.json`, FFmpeg esegue. Rispondi in italiano.
 Python: sempre `.venv\Scripts\python.exe` dalla root del repo.
+
+## All'inizio di ogni chat
+**Ogni chat nuova parte dalle domande.** Chi scrive non sa cosa chiederti: anche se il primo messaggio è solo "ciao", non rispondere mai con un semplice saluto o "come posso aiutarti?". Prima di rispondere guarda quali file ci sono in questa cartella, poi:
+- C'è `configurazione in corso.txt`, manca `config.json`, oppure in `Stili Video/` nessuno stile ha il suo `REGOLE.md`: segui `PRIMA_CONFIGURAZIONE.md`.
+- Altrimenti lancia `Programma/reel.py list` (progetti, ultime risposte, clip nuove, canzoni) e fai le domande qui sotto.
+- Niente domande solo se chiede chiaramente altro: correggere un video già fatto, un'informazione, un errore da risolvere.
+
+## Domande per ogni video
+**Tutte in un solo messaggio, numerate**, una riga ciascuna, poi aspetta. Togli quelle a cui ha già risposto in questa chat.
+- Accanto a ogni domanda metti la risposta che proponi: quella della volta scorsa o, se è il primo video, la tua. Chiudi con: "Rispondi con i numeri, anche solo quelli da cambiare. Se va tutto bene scrivi ok. Dove non sai, scrivi boh".
+- Quello che non nomina vale come proposto. "Come l'altra volta" vale per tutto. Con "boh" o "fai tu" scegli tu e scrivi il perché nel riepilogo.
+- Richiedi, in un solo messaggio, solo ciò che manca e che non puoi proporre.
+- Non chiedere quello che puoi vedere da solo.
+
+1. **Nuovo o da riprendere?** "Facciamo un video nuovo o riprendiamo `<nome>`?". Solo se c'è un progetto da finire.
+2. **Che video è e dove lo pubblichi?** Da qui ricavi formato (verticale o orizzontale) e durata: proponili. Se il riferimento dello stile ha un altro formato, dillo subito.
+3. **Con quale stile?** Uno di quelli già fatti, per nome, o uno nuovo da un altro video di riferimento (`NUOVO_STILE.md`).
+4. **Quali clip uso?** Proponi quelle nuove nella cartella solita, con quante sono e di che giorno ("le 8 di ieri sera"). Può dirti nomi, giorni o "tutte". Se questa volta è un'altra: `reel.py list --from "<cartella>"`. Le copi tu, gli originali restano dove sono.
+5. **I momenti belli li scegli tu o li cerco io?** Se li sceglie lui, gli bastano nome della clip e minuto.
+6. **Cosa non deve finire nel video?** Fai esempi: parolacce, nomi, chat, voci degli amici.
+7. **Quale musica?** Solo se lo stile la usa. Elenca le canzoni in `2 - Musica` e proponine una. Usa solo file che ha già lui, non scaricarne: se la cartella è vuota, chiedigli di metterne una o proponi di montare senza. Di' il brano e se può dare problemi di copyright dove pubblica.
+
+Poi apri due o tre delle clip con `look.py`: quello che vedi va nel riepilogo, da confermare ("Vedo Fortnite, webcam in basso a destra").
+
+## Crea il progetto
+1. **Riepilogo, un solo messaggio, e aspetta il sì:** nome del progetto (proponilo tu, breve e senza spazi), quali clip copi e quanto pesano, stile, formato e durata, musica, cosa resta fuori, cosa hai visto nelle clip, percorso completo dove troverà il video finito e i file per ritoccarlo. Se il video è complesso (molte clip, registrazioni lunghe, tanti effetti) avvisa che consumerà parecchi token e proponi come ridurli: meno clip, o i minuti dei momenti da usare. Non inventare cifre. Prima del sì non copiare niente.
+2. `Programma/reel.py new <nome> --video <file> [<file>...] [--music <file>]` copia tutto in `Progetti/<nome>/` come `clip1`, `clip2`... I file si indicano come li scrive `list`; per una cartella diversa dalla solita, con il percorso completo.
+3. `Programma/reel.py answers --set "video e dove=..." "formato e durata=..." "stile=..." "clip=..." "momenti=..." "da evitare=..." "musica=..."` ricorda le risposte per la prossima chat.
+4. Segui "Come si monta" fino alla verifica, senza altre conferme. Controlla anche che nel video non ci sia niente di quello che non voleva.
+5. `Programma/reel.py deliver <nome>` mette in `3 - Video pronti` il video **e i file per correggerlo a mano** in CapCut, Premiere o DaVinci: `Progetto modificabile` (timeline con le tracce separate) oppure, se lo stile usa titoli o frasi al centro, `Pezzi separati`. Dillo sempre: può ritoccarlo da solo o chiederti la correzione in chat. Rispondi con il percorso completo, cosa hai verificato e cosa resta da giudicare a occhio o a orecchio.
+6. Se corregge qualcosa che vale anche per i prossimi video, scrivilo nelle `REGOLE.md` dello stile.
+7. **Quando dice che il video va bene**, chiedi: "Cancello le copie delle clip? Gli originali restano dove sono". Solo con il suo sì: `Programma/reel.py clean <nome>`. Se poi vuole un'altra correzione: `Programma/reel.py restore <nome>`.
 
 ## Struttura
 - `Stili Video/<stile>/`: tutto ciò che riguarda uno stile. `REGOLE.md` (come si monta), `stile.json` (aspetto e layout), `inquadrature/` (dove stanno gioco e webcam nella registrazione), `esempio.json` (piano completo).
@@ -9,18 +41,6 @@ Python: sempre `.venv\Scripts\python.exe` dalla root del repo.
 - `Programma/`: script, schema del piano e `libreria/` (font, bandiere, icone, suoni). Uguale per tutti gli stili.
 
 Gli stili li crea l'utente con te, da un video di riferimento: `NUOVO_STILE.md`.
-
-## All'inizio di ogni chat
-Se manca `config.json`, oppure in `Stili Video/` non c'è nessuno stile, prima di qualsiasi altra cosa segui `PRIMA_CONFIGURAZIONE.md`, anche se l'utente ha scritto solo "ciao" o ha già chiesto un montaggio.
-
-## Quando l'utente chiede un video
-1. **Stile:** se ce n'è più d'uno e non lo ha detto, chiedi quale. Se manda un video da imitare, crea lo stile con `NUOVO_STILE.md`.
-2. `Programma/reel.py list` mostra clip e canzoni disponibili. Se non è chiaro quali usare, chiedilo; se ha detto di fare da solo, guardale e scegli tu.
-3. Chiedi in un solo messaggio quello che manca: musica, momenti da tenere o togliere, durata.
-4. `Programma/reel.py new <nome> --video <file> [<file>...] [--music <file>]` copia tutto in `Progetti/<nome>/` come `clip1`, `clip2`... Nome breve, senza spazi. I file si indicano come li scrive `list`.
-5. Segui "Come si monta" fino alla verifica, senza altre conferme.
-6. `Programma/reel.py deliver <nome>` mette il video, e il progetto per CapCut se possibile, in `3 - Video pronti`. Rispondi con il percorso completo, cosa hai verificato e cosa resta da giudicare a occhio o a orecchio.
-7. Se l'utente corregge qualcosa che vale anche per i prossimi video, scrivilo nelle `REGOLE.md` dello stile.
 
 ## Come si monta `Progetti/<nome>/`
 0. **Leggi lo stile:** `Stili Video/<stile>/REGOLE.md`, prima di ogni altra cosa.

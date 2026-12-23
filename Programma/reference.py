@@ -20,12 +20,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("video")
     ap.add_argument("--parole", action="store_true")
+    ap.add_argument("--lungo", action="store_true", help="analizza anche un video di oltre un'ora")
     a = ap.parse_args()
     video = Path(a.video).resolve()
     if not video.is_file():
         raise StudioError(f"video mancante: {a.video}")
     i = probe(video)
     dur = i["duration"]
+    if dur > 3600 and not a.lungo:
+        raise StudioError(f"dura {dur / 60:.0f} minuti: sembra una diretta, non un video montato. Chiedi un video più preciso, oppure --lungo")
     print(f"{i['width']}x{i['height']}, {i['fps_avg']:g} fps, {dur:.1f}s")
 
     log = ffmpeg(["-i", video, "-an", "-vf", "fps=30,scale=320:-2,blackdetect=d=0.1:pix_th=0.06,scdet=threshold=12", "-f", "null", "-"], loglevel="info").stderr

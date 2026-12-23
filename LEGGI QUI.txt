@@ -1,4 +1,4 @@
-LEGGI QUI
+VIDEO IA.DITING
 
 Un assistente IA che monta i tuoi video sul tuo PC, nello stile di un video che gli fai vedere tu.
 
@@ -7,6 +7,18 @@ COSA TI SERVE
 - Un PC Windows. Una scheda NVIDIA è consigliata: senza funziona, ma più lentamente.
 - T3 Code oppure Claude Code, con l'accesso già fatto al tuo account Claude.
 - Un video da usare come riferimento: il file, oppure il link.
+- Circa 10 GB liberi, più lo spazio per le copie delle clip.
+
+
+COSA SCARICA E COSA CONSUMA
+La prima volta l'IA installa, dopo il tuo sì: Python, FFmpeg, le librerie (circa 2,4 GB) e il modello
+che riconosce le parole (circa 1,6 GB). Si fa una volta sola.
+
+Il montaggio lo decide l'IA, quindi consuma i token del tuo piano Claude. Un video complesso ne usa
+parecchi: tante clip, registrazioni lunghe, molti effetti, molte correzioni. Per spendere meno:
+- scegli poche clip, o di' tu quali momenti usare
+- lascia il ragionamento su Medium
+- scrivi le correzioni tutte insieme; quelle piccole falle a mano
 
 
 LA PRIMA VOLTA
@@ -14,18 +26,18 @@ LA PRIMA VOLTA
 1. Tasto destro sullo zip > Estrai tutto. Scegli un posto fisso su un disco con spazio libero,
    per esempio D:\Montaggio: qui finiscono anche le copie delle clip. Non spostarlo più.
 
-2. Apri la cartella "video-ai-studio" che trovi dentro:
+2. Apri la cartella "video-iaditing" che trovi dentro:
    - T3 Code: aggiungi un nuovo progetto, scegli quella cartella e apri una chat nuova.
    - Claude Code (app): apri la sezione Code e scegli quella cartella.
-   Deve essere proprio "video-ai-studio", altrimenti l'IA non trova le istruzioni.
+   Deve essere proprio "video-iaditing", altrimenti l'IA non trova le istruzioni.
 
 3. Scrivi:
 
    facciamo la configurazione iniziale
 
-Da qui ti guida l'IA, una domanda alla volta: da dove prendere le clip, se copiarle, dove metterti
+Da qui ti guida l'IA, con quattro domande: da dove prendere le clip, se copiarle, dove metterti
 i video finiti e quale video usare come riferimento per lo stile. Installa lei quello che manca:
-sono alcuni GB, può volerci un po'. Se ti chiede di riaprire l'app, fallo, apri una chat nuova
+può volerci un po'. Se ti chiede di riaprire l'app, fallo, apri una chat nuova
 sulla stessa cartella e scrivi: continua la configurazione
 
 
@@ -35,7 +47,16 @@ Apri una chat nuova sulla stessa cartella e scrivi per esempio:
 
    monta il video nuovo
 
-Per cambiare qualcosa scrivi nella stessa chat, con i minuti:
+Ti fa qualche domanda (che video è, dove lo pubblichi, quali clip, cosa tenere fuori) e crea il
+progetto dopo il tuo sì. Se è tutto uguale alla volta scorsa, rispondi: come l'altra volta
+Se non sai cosa rispondere, scrivi "boh": sceglie lei e ti dice perché.
+
+Alla fine ti lascia due cose in "3 - Video pronti":
+- il video finito, da pubblicare
+- i file per correggerlo a mano in CapCut, Premiere o DaVinci, se vuoi sistemare tu il lavoro dell'IA
+
+Per cambiare qualcosa hai quindi due strade. Lo fai tu nel programma di editing, oppure lo scrivi
+nella stessa chat, con i minuti:
 
    a 0:22 mi tagli l'ultima parola, a 0:40 abbassa la musica
 
