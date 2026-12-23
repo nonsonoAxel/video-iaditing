@@ -2,7 +2,7 @@
 
 Un assistente IA (Claude Code o T3 Code) che monta i tuoi video sul tuo PC Windows, nello stile di un video di riferimento scelto da te. L'IA decide i tagli, FFmpeg li esegue: niente viene caricato online dal programma.
 
-[![Come funziona, in meno di un minuto](media/come-funziona.webp)](../../releases/latest/download/come-funziona.mp4)
+[![Come funziona, in un minuto](media/come-funziona.webp)](../../releases/latest/download/come-funziona.mp4)
 
 *Clicca sull'anteprima per scaricare il video con l'audio.*
 
