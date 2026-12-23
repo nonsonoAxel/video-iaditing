@@ -43,7 +43,8 @@ sulla stessa cartella e scrivi: continua la configurazione
 
 OGNI VOLTA CHE VUOI UN VIDEO
 
-Apri una chat nuova sulla stessa cartella e scrivi per esempio:
+Un video = una chat nuova, sempre dentro lo stesso progetto (la cartella "video-iaditing").
+Non creare un altro progetto. Apri la chat e scrivi per esempio:
 
    monta il video nuovo
 
