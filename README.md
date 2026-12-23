@@ -39,7 +39,9 @@ Il montaggio lo decide l'IA, quindi usa i limiti del tuo piano. Trascrizione e c
 | Video verticale semplice, prima versione (Claude) | circa 130 mila | 1,7 milioni | 20 mila |
 | Highlight di 12 clip con stile nuovo, prima versione (Claude) | circa 420 mila | 7 milioni | 70 mila |
 | Ogni giro di correzioni (Claude) | 35-90 mila | 1-2,4 milioni | 15-40 mila |
-| Highlight di 15 secondi da 3 clip, con stile nuovo (Codex) | circa 65 mila | 1,2 milioni | 9 mila |
+| Highlight di 15 secondi da 3 clip, con stile nuovo (Codex con GPT-6 Luna) | circa 65 mila | 1,2 milioni | 9 mila |
+
+**Il modello conta.** Tagli, ritmo ed effetti li sceglie l'IA: usa il modello più capace che hai. Quelli leggeri, come GPT Luna o Claude Haiku, consumano meno ma sono pensati per compiti semplici. Nella nostra prova Luna ha fatto un montaggio corretto ma basilare: tre gol in fila, stacchi netti, niente effetti né sottotitoli.
 
 I token riletti dalla cache pesano molto meno degli altri. Sono ordini di grandezza: cambiano con il modello e con il video. **Un video complesso ne consuma parecchi**: tante clip, registrazioni lunghe, molti effetti, molte correzioni. Per spendere meno:
 - scegli poche clip, oppure indica tu i momenti belli con i minuti;

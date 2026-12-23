@@ -18,6 +18,7 @@ Il montaggio lo decide l'IA, quindi consuma i token del tuo piano. Un video comp
 parecchi: tante clip, registrazioni lunghe, molti effetti, molte correzioni. Per spendere meno:
 - scegli poche clip, o di' tu quali momenti usare
 - lascia il ragionamento su Medium
+Non risparmiare sul modello: con quelli leggeri (GPT Luna, Claude Haiku) il montaggio esce basilare.
 - scrivi le correzioni tutte insieme; quelle piccole falle a mano
 
 
