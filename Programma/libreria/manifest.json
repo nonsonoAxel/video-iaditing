@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "fields": "id, type (sfx|overlay), file (relativo a library/), duration, tags, when_to_use, default_gain_db (solo sfx)",
+  "items": [
+    {
+      "id": "pop",
+      "type": "sfx",
+      "file": "sfx/pop.wav",
+      "tags": [
+        "comparsa"
+      ],
+      "when_to_use": "una bandiera singola",
+      "default_gain_db": -17
+    },
+    {
+      "id": "pop_alto",
+      "type": "sfx",
+      "file": "sfx/pop_alto.wav",
+      "tags": [
+        "comparsa"
+      ],
+      "when_to_use": "bandiere in fila",
+      "default_gain_db": -13
+    },
+    {
+      "id": "ding",
+      "type": "sfx",
+      "file": "sfx/ding.wav",
+      "tags": [
+        "successo"
+      ],
+      "when_to_use": "buon punteggio",
+      "default_gain_db": -19
+    },
+    {
+      "id": "tonfo",
+      "type": "sfx",
+      "file": "sfx/tonfo.wav",
+      "tags": [
+        "impatto"
+      ],
+      "when_to_use": "zoom o errore clamoroso",
+      "default_gain_db": -10
+    },
+    {
+      "id": "peccato",
+      "type": "sfx",
+      "file": "sfx/peccato.wav",
+      "tags": [
+        "errore"
+      ],
+      "when_to_use": "risultato pessimo, massimo una o due volte",
+      "default_gain_db": -19
+    },
+    {
+      "id": "no",
+      "type": "sfx",
+      "file": "sfx/no.wav",
+      "tags": [
+        "errore"
+      ],
+      "when_to_use": "un 'no' secco",
+      "default_gain_db": -14
+    },
+    {
+      "id": "avviso",
+      "type": "sfx",
+      "file": "sfx/avviso.wav",
+      "tags": [
+        "attenzione"
+      ],
+      "when_to_use": "cartelli e pericoli",
+      "default_gain_db": -20
+    },
+    {
+      "id": "fruscio",
+      "type": "sfx",
+      "file": "sfx/fruscio.wav",
+      "tags": [
+        "movimento"
+      ],
+      "when_to_use": "icona che entra volando",
+      "default_gain_db": -18
+    },
+    {
+      "id": "tasto",
+      "type": "sfx",
+      "file": "sfx/tasto.wav",
+      "tags": [
+        "digitazione"
+      ],
+      "when_to_use": "ogni lettera delle scritte",
+      "default_gain_db": -20
+    },
+    {
+      "id": "brillio",
+      "type": "sfx",
+      "file": "sfx/brillio.wav",
+      "tags": [
+        "premio"
+      ],
+      "when_to_use": "lodi, sole, corona",
+      "default_gain_db": -21
+    },
+    {
+      "id": "vento",
+      "type": "sfx",
+      "file": "sfx/vento.wav",
+      "tags": [
+        "neve"
+      ],
+      "when_to_use": "inverno",
+      "default_gain_db": -19
+    },
+    {
+      "id": "sole",
+      "type": "overlay",
+      "file": "overlays/sole.png",
+      "tags": [
+        "icona"
+      ],
+      "when_to_use": "caldo, estate"
+    },
+    {
+      "id": "fiocco",
+      "type": "overlay",
+      "file": "overlays/fiocco.png",
+      "tags": [
+        "icona"
+      ],
+      "when_to_use": "neve, inverno"
+    },
+    {
+      "id": "corona",
+      "type": "overlay",
+      "file": "overlays/corona.png",
+      "tags": [
+        "icona"
+      ],
+      "when_to_use": "lode a qualcuno"
+    },
+    {
+      "id": "attenzione",
+      "type": "overlay",
+      "file": "overlays/attenzione.png",
+      "tags": [
+        "icona"
+      ],
+      "when_to_use": "cartelli, pericolo"
+    }
+  ],
+  "credits": "Icone: Fluent Emoji di Microsoft (MIT). Bandiere in libreria/flags: flagcdn.com, pubblico dominio. Suoni: Programma/make_sfx.py."
+}

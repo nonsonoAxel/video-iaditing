@@ -1,0 +1,6 @@
+faster-whisper==1.2.1
+jsonschema==4.26.0
+nvidia-cublas-cu12==12.9.2.10
+nvidia-cudnn-cu12==9.29.0.40
+opencv-python-headless==5.1.0.95
+pillow==13.0.0

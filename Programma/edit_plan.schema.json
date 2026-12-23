@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "video-ai-studio edit plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "project", "preset", "sources", "segments"],
+  "properties": {
+    "version": { "const": 1 },
+    "project": { "$ref": "#/$defs/id" },
+    "preset": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]*$", "description": "Nome della cartella in Stili Video" },
+    "profile": { "$ref": "#/$defs/id", "description": "Nome di inquadrature/<profile>.json nella cartella dello stile" },
+    "notes": { "type": "string" },
+    "sources": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "file"],
+        "properties": { "id": { "$ref": "#/$defs/id" }, "file": { "$ref": "#/$defs/relpath" } }
+      }
+    },
+    "segments": {
+      "type": "array", "minItems": 1, "description": "In ordine di montaggio. start/end in secondi della sorgente.",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "source", "start", "end", "layout"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "source": { "$ref": "#/$defs/id" },
+          "start": { "type": "number", "minimum": 0 },
+          "end": { "type": "number", "exclusiveMinimum": 0 },
+          "layout": { "type": "string" },
+          "gain_db": { "type": "number", "minimum": -40, "maximum": 20 },
+          "speed": { "type": "number", "minimum": 0.2, "maximum": 4, "description": "0.5 = rallenty a metà velocità" },
+          "title": { "type": "string", "maxLength": 40, "description": "Scritta che entra a inizio segmento (solo nel master)" },
+          "captions": { "type": "boolean", "description": "false = niente sottotitoli in questo segmento" },
+          "focus_in_s": { "type": "number", "minimum": 0.1, "maximum": 1.5, "description": "Entra sfocato in dissolvenza sul segmento precedente e va a fuoco. Usa il video di focus_in_s secondi prima di start, senza il suo audio" },
+          "cards": {
+            "type": "array", "description": "Frasi grandi al centro (intro). Tempi in secondi dall'inizio del segmento; \\n va a capo",
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["text", "start", "end"],
+              "properties": {
+                "text": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "start": { "type": "number", "minimum": 0 },
+                "end": { "type": "number", "exclusiveMinimum": 0 },
+                "typewriter": { "type": "boolean", "description": "true = si scrive lettera per lettera" }
+              }
+            }
+          },
+          "zoom": {
+            "type": "object", "additionalProperties": false, "required": ["scale"],
+            "description": "Punch-in fisso sul quadro finale; cx/cy = centro, da 0 a 1",
+            "properties": {
+              "scale": { "type": "number", "minimum": 1, "maximum": 4 },
+              "cx": { "type": "number", "minimum": 0, "maximum": 1 },
+              "cy": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "subtitles": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "keywords": { "type": "array", "items": { "type": "string" } },
+        "replacements": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Parola -> correzione, ovunque" },
+        "word_edits": {
+          "type": "object", "additionalProperties": { "type": "string" },
+          "propertyNames": { "pattern": "^[A-Za-z0-9_-]+:[0-9]+$" },
+          "description": "\"sorgente:indice\" -> testo; stringa vuota = nascondi la parola"
+        }
+      }
+    },
+    "music": {
+      "type": "object", "additionalProperties": false, "required": ["file"],
+      "description": "Musica di sottofondo per tutto il video",
+      "properties": {
+        "file": { "$ref": "#/$defs/relpath" },
+        "start": { "type": "number", "minimum": 0, "description": "Secondi del brano da cui partire (0)" },
+        "below_voice_db": { "type": "number", "minimum": 0, "maximum": 40, "description": "Quanto sta sotto audio.target_lufs (12)" },
+        "fade_out_s": { "type": "number", "minimum": 0, "description": "Dissolvenza finale (0.8)" },
+        "credit": { "type": "string", "description": "Citazione da mettere nella descrizione del post" }
+      }
+    },
+    "effects": {
+      "type": "array",
+      "description": "Effetti di Programma/effects.py; i valori mancanti vengono da effects.defaults dello stile",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["type", "anchor"],
+        "properties": {
+          "type": { "enum": ["flag", "flags", "icon", "text", "flash", "zoom", "shake", "snow", "warm"] },
+          "anchor": { "$ref": "#/$defs/anchor" },
+          "duration": { "type": "number", "exclusiveMinimum": 0 },
+          "panel": { "enum": ["game", "cam"] },
+          "x": { "type": "number", "description": "Frazione del pannello, 0-1" },
+          "y": { "type": "number", "description": "Frazione del pannello, 0-1" },
+          "scale": { "type": "number", "exclusiveMinimum": 0 },
+          "dim": { "type": "boolean", "description": "Sfoca e scurisce il pannello" },
+          "code": { "type": "string", "pattern": "^[a-z]{2}$", "description": "flag: codice ISO del paese" },
+          "codes": { "type": "array", "minItems": 2, "maxItems": 5, "items": { "type": "string", "pattern": "^[a-z]{2}$" } },
+          "delays": { "type": "array", "items": { "type": "number", "minimum": 0 }, "description": "flags: secondi dall'ancora, uno per bandiera" },
+          "library_id": { "$ref": "#/$defs/id" },
+          "from": { "enum": ["left", "right", "top", "bottom", "top-left", "top-right"] },
+          "to": { "enum": ["left", "right", "top", "bottom", "top-left", "top-right"] },
+          "text": { "type": "string", "minLength": 1, "maxLength": 18 },
+          "color": { "type": "string", "description": "Nome in effects.colors dello stile oppure #rrggbb" },
+          "size": { "type": "number", "exclusiveMinimum": 0 },
+          "letter_s": { "type": "number", "exclusiveMinimum": 0 },
+          "strength": { "type": "number", "minimum": 0, "maximum": 1 },
+          "amount": { "type": "number", "exclusiveMinimum": 0 },
+          "attack_s": { "type": "number", "exclusiveMinimum": 0 },
+          "sound": { "type": ["string", "null"], "description": "Id di un sfx; null = muto" },
+          "sound_offset_s": { "type": "number" },
+          "gain_db": { "type": "number", "minimum": -60, "maximum": 20 }
+        },
+        "allOf": [
+          { "if": { "properties": { "type": { "const": "flag" } } }, "then": { "required": ["code"] } },
+          { "if": { "properties": { "type": { "const": "flags" } } }, "then": { "required": ["codes"] } },
+          { "if": { "properties": { "type": { "const": "icon" } } }, "then": { "required": ["library_id"] } },
+          { "if": { "properties": { "type": { "const": "text" } } }, "then": { "required": ["text"] } }
+        ]
+      }
+    },
+    "sfx": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["library_id", "anchor"],
+        "properties": {
+          "library_id": { "$ref": "#/$defs/id" },
+          "anchor": { "$ref": "#/$defs/anchor" },
+          "gain_db": { "type": "number", "minimum": -60, "maximum": 20, "description": "Si somma a default_gain_db" }
+        }
+      }
+    },
+    "overlays": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["library_id", "anchor", "duration", "x", "y", "width"],
+        "properties": {
+          "library_id": { "$ref": "#/$defs/id" },
+          "anchor": { "$ref": "#/$defs/anchor" },
+          "duration": { "type": "number", "exclusiveMinimum": 0 },
+          "x": { "type": "integer" }, "y": { "type": "integer" }, "width": { "type": "integer", "minimum": 2 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+    "relpath": {
+      "type": "string", "minLength": 1, "description": "Relativo alla root del repo, con /",
+      "not": { "pattern": "^[A-Za-z]:|^/|\\\\|(^|/)\\.\\.(/|$)" }
+    },
+    "anchor": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["segment_id", "offset_s"],
+          "properties": { "segment_id": { "$ref": "#/$defs/id" }, "offset_s": { "type": "number", "minimum": 0 } } },
+        { "type": "object", "additionalProperties": false, "required": ["source", "source_time"],
+          "properties": { "source": { "$ref": "#/$defs/id" }, "source_time": { "type": "number", "minimum": 0 } } }
+      ]
+    }
+  }
+}

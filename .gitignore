@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+/config.json
+/Programma/ffmpeg/
+
+# Video, musica e stili restano sul PC di chi usa il programma
+/Progetti/*
+!/Progetti/.gitkeep
+/Stili Video/*
+!/Stili Video/.gitkeep

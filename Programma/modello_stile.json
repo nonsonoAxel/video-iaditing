@@ -1,0 +1,32 @@
+{
+  "name": "CAMBIA: nome della cartella dello stile",
+  "output": { "width": 1920, "height": 1080, "fps": 60, "min_short_side": 1440, "match_source": true },
+  "layouts": {
+    "full": {
+      "subtitle_y": 880,
+      "regions": [ { "region": "frame", "dst": [0, 0, 1920, 1080], "fit": "cover" } ]
+    }
+  },
+  "draft": { "intro_layout": "full", "main_layout": "full", "max_gap_s": 1.0, "pad_before_s": 0.2, "pad_after_s": 0.4, "min_segment_s": 0.6 },
+  "subtitles": {
+    "font": "Montserrat ExtraBold", "size": 72, "color": "#FFFFFF", "active_color": "#FFFFFF", "keyword_color": "#FFFFFF",
+    "outline": 5, "shadow": 0, "uppercase": false, "max_words": 5, "max_chars": 28, "max_gap_s": 0.6
+  },
+  "effects": {
+    "font": "Montserrat-ExtraBold.ttf",
+    "cam_drift": 0,
+    "colors": { "bianco": "#ffffff" },
+    "defaults": {
+      "flag": { "panel": "game", "x": 0.5, "y": 0.35, "scale": 0.5, "duration": 1.2, "dim": false },
+      "flags": { "panel": "game", "y": 0.4, "scale": 0.4, "duration": 1.5, "dim": false },
+      "icon": { "panel": "game", "x": 0.5, "y": 0.4, "scale": 0.8, "duration": 1.2, "dim": false, "from": "top" },
+      "text": { "panel": "game", "x": 0.5, "y": 0.8, "size": 120, "color": "bianco", "letter_s": 0.05, "duration": 1.5 },
+      "flash": { "color": "bianco", "strength": 0.4 },
+      "zoom": { "amount": 1.2, "attack_s": 0.15, "duration": 1.0 },
+      "shake": { "amount": 10 },
+      "snow": { "library_id": "fiocco", "duration": 1.8 },
+      "warm": { "strength": 0.2, "duration": 1.3 }
+    }
+  },
+  "audio": { "target_lufs": -14, "max_gain_db": 20, "limit_db": -1.5, "per_source": true }
+}
