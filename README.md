@@ -20,15 +20,15 @@ video-iaditing/     il PROGETTO da aprire
 └─ Programma/       script, font, suoni
 ```
 
-## Cosa gli dai, cosa ricevi
+## Le nostre prove
 | | Reel verticale* | Highlight |
 |---|---|---|
-| **Gli dai** | una partita registrata di circa 3:25, 260 MB | 13 clip, 4:40 in tutto, 1,2 GB |
-| **Ricevi** | un video di circa 1:05, 290 MB | un video di 1:11, 340 MB |
+| **Materiale di partenza** | una partita registrata di circa 3:25, 260 MB | 13 clip, 4:40 in tutto, 1,2 GB |
+| **Video finito** | circa 1:05, 290 MB | 1:11, 340 MB |
 | **Token nuovi** | 170 mila | 420 mila |
 | **Token dalla cache** | 3 milioni, pesano molto meno | 7 milioni |
 
-*\*Medie delle nostre prove: 16 reel da 2 partite, token contati sui 10 montati da zero. Tutto in 2K a 60 fps.*
+*\*Medie di 16 reel montati da 2 partite; token contati sui 10 fatti da zero. Tutto in 2K a 60 fps.*
 
 Servono circa 10 GB liberi, più le copie delle clip. Scheda NVIDIA consigliata, non obbligatoria. Per usare meno token: poche clip e le correzioni in un solo messaggio.
 
