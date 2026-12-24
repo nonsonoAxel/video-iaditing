@@ -18,7 +18,12 @@ def timeline_words(p, transcript):
     opts = p["plan"].get("subtitles", {})
     repl = {norm(k): v for k, v in opts.get("replacements", {}).items()}
     edits, out = opts.get("word_edits", {}), []
+    scene, before = None, None  # stessa scena: pezzi divisi solo per togliere un "ehm" o una pausa
     for s in p["timeline"]:
+        if not (before and before["source"] == s["source"] and before["layout"] == s["layout"]
+                and -.05 < s["start"] - before["start"] - before["src_len"] < 2.5):
+            scene = s["id"]
+        before = s
         if not s.get("captions", True):
             continue
         for w in transcript.get(s["source"], {}).get("words", []):
@@ -30,34 +35,69 @@ def timeline_words(p, transcript):
                 text = repl[norm(text)] + tail
             text = edits.get(f"{s['source']}:{w['i']}", text).strip()
             t = [min(max(0.0, (x - s["start"]) / s["speed"]), s["duration"]) + s["t0"] for x in (w["start"], w["end"])]
-            out.append({"text": text, "raw": w["word"], "start": t[0], "end": t[1], "segment": s["id"], "layout": s["layout"],
+            out.append({"text": text, "raw": w["word"], "start": t[0], "end": t[1], "segment": s["id"], "scene": scene, "layout": s["layout"],
                         "seg_end": s["t0"] + s["duration"]})
     return out
+
+
+CLAUSE = set("che perché quindi e ma però se prima quando dove per con di in più come così o non".split())
+
+HANGING = CLAUSE | set("il lo la i gli le l un uno una a da su tra fra del dello della dei degli delle al alla ai agli alle dal dalla nel nella sul sulla mi ti si ci vi".split())
+
+
+def continues(a, b, st):
+    """La frase prosegue: stesso pezzo, oppure un taglio che ha solo tolto un "ehm" o una pausa a metà frase."""
+    if a["segment"] == b["segment"]:
+        return True
+    return bool(st.get("balance")) and a["scene"] == b["scene"] and a["text"][-1] not in ".,;:!?…" and (
+        b["raw"].strip()[:1].islower() or norm(a["text"]) in HANGING)
+
+
+def rebalance(groups, st):
+    """Una frase troppo lunga non lascia una o due parole da sole nel blocco dopo: si ridivide a metà, meglio dove cambia il senso."""
+    length = lambda ws: len(" ".join(w["text"] for w in ws))
+    for a, b in zip(groups, groups[1:]):
+        if (len(b) > 2 or not continues(a[-1], b[0], st) or a[-1]["text"][-1] in ".!?…"
+                or b[0]["start"] - a[-1]["end"] > st["max_gap_s"]):
+            continue
+        ws, best = a + b, None
+        for k in range(2, len(ws) - 1):
+            left, right = ws[:k], ws[k:]
+            if any(len(g) > st["max_words"] or length(g) > st["max_chars"] for g in (left, right)):
+                continue
+            score = abs(length(left) - length(right)) - (12 if norm(right[0]["text"]) in CLAUSE else 0) \
+                + (12 if re.fullmatch(r"[\w']{1,3}", left[-1]["text"]) else 0)
+            if best is None or score < best[0]:
+                best = (score, k)
+        if best:
+            a[:], b[:] = ws[:best[1]], ws[best[1]:]
 
 
 def group(words, st):
     joined = []
     for w in (w for w in words if w["text"]):  # Whisper separa "l" e "'ho": si riuniscono
-        if joined and w["text"][0] in "'’" and joined[-1]["segment"] == w["segment"]:
-            joined[-1] = {**joined[-1], "text": joined[-1]["text"] + w["text"], "end": w["end"]}
+        if joined and w["text"][0] in "'’" and continues(joined[-1], w, st):
+            joined[-1] = {**joined[-1], "text": joined[-1]["text"] + w["text"], "end": w["end"], "seg_end": w["seg_end"]}
         else:
             joined.append(w)
     groups = []
     for w in joined:
         g = groups[-1] if groups else None
-        if (not g or g[-1]["segment"] != w["segment"] or w["start"] - g[-1]["end"] > st["max_gap_s"]
+        if (not g or not continues(g[-1], w, st) or w["start"] - g[-1]["end"] > st["max_gap_s"]
                 or len(g) >= st["max_words"] or len(" ".join(x["text"] for x in [*g, w])) > st["max_chars"]
                 or g[-1]["text"][-1] in ".!?…"):
             # Una parola breve ("di", "una") non chiude la riga: passa a quella dopo.
-            weak = (g and len(g) > 1 and g[-1]["segment"] == w["segment"] and re.fullmatch(r"[\w']{1,3}", g[-1]["text"])
+            weak = (g and len(g) > 1 and continues(g[-1], w, st) and re.fullmatch(r"[\w']{1,3}", g[-1]["text"])
                     and w["start"] - g[-1]["end"] <= st["max_gap_s"])
             groups.append([g.pop(), w] if weak else [w])
         else:
             g.append(w)
+    if st.get("balance"):
+        rebalance(groups, st)
     spans = []
     for i, g in enumerate(groups):
         # Resta a schermo ancora un attimo, senza invadere il gruppo o il segmento successivo.
-        limit = min(g[0]["seg_end"], groups[i + 1][0]["start"] if i + 1 < len(groups) else 1e9)
+        limit = min(g[-1]["seg_end"], groups[i + 1][0]["start"] if i + 1 < len(groups) else 1e9)
         end = min(max(g[-1]["end"] + st.get("hold_s", 0.15), g[0]["start"] + 0.4), max(limit, g[-1]["end"]))
         if st.get("strip_punctuation"):  # la punteggiatura ha già deciso dove spezzare: a schermo restano solo ? e !
             g = [{**w, "text": re.sub(r"(?<=.)[.,;:]+$", "", w["text"])} for w in g]

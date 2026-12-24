@@ -61,9 +61,11 @@ def analyse(path, lo, hi):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("brano")
-    ap.add_argument("--da", type=float, default=80)
-    ap.add_argument("--a", type=float, default=180)
+    ap.add_argument("--da", type=float, default=80, help="BPM minimo, non secondi")
+    ap.add_argument("--a", type=float, default=180, help="BPM massimo, non secondi")
     a = ap.parse_args()
+    if not 0 < a.da < a.a:
+        raise StudioError("--da e --a sono i BPM minimo e massimo, per esempio --da 80 --a 180")
     analyse(a.brano, a.da, a.a)
 
 

@@ -48,6 +48,32 @@ def read_wav(wav):
         return np.frombuffer(f.readframes(f.getnframes()), dtype=np.int16).astype(np.float32) / 32768
 
 
+def tighten(words, x, hop=.02, below_db=22, pause_s=.14):
+    """Whisper allunga le parole sopra le pause: la parola resta solo sul tratto di voce più lungo tra quelli che copre."""
+    n = int(16000 * hop)
+    db = 20 * np.log10(np.sqrt((x[:len(x) // n * n].reshape(-1, n) ** 2).mean(1)) + 1e-6)
+    if not len(db):
+        return words
+    loud = db > np.percentile(db[db > -60], 90) - below_db if (db > -60).any() else db > 0
+    for w in words:
+        a, b = round(w["start"] / hop), round(w["end"] / hop)
+        on = [i for i in range(a, min(b, len(loud))) if loud[i]]
+        if not on:
+            continue
+        runs = [[on[0], on[0] + 1]]
+        for i in on[1:]:
+            if (i - runs[-1][1]) * hop >= pause_s:
+                runs.append([i, i + 1])
+            runs[-1][1] = i + 1
+        i, j = max(runs, key=lambda r: r[1] - r[0])
+        least = .04 + .035 * len(w["word"].strip(" .,;:!?…"))  # più corta di così non si può dire
+        if (b - j) * hop >= pause_s:
+            w["end"] = round(min(w["end"], max(j * hop, w["start"] + least)), 3)
+        if (i - a) * hop >= pause_s:
+            w["start"] = round(max(w["start"], min(i * hop, w["end"] - least)), 3)
+    return words
+
+
 def transcribe(wavs, model_name="large-v3-turbo", language=None):
     """[(id, wav)] -> {id: trascrizione}. CUDA float16, altrimenti CPU int8."""
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
@@ -65,7 +91,7 @@ def transcribe(wavs, model_name="large-v3-turbo", language=None):
                 for w in s.words or []:
                     words.append({"i": len(words), "start": round(float(w.start), 3), "end": round(float(w.end), 3),
                                   "word": w.word.strip(), "p": round(float(w.probability), 2)})
-            out[sid] = {"language": info.language, "device": f"{device}/{compute}", "sentences": sentences, "words": words}
+            out[sid] = {"language": info.language, "device": f"{device}/{compute}", "sentences": sentences, "words": tighten(words, read_wav(wav))}
         return out
 
     if cuda_ready():

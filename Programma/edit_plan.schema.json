@@ -86,7 +86,7 @@
       "items": {
         "type": "object", "additionalProperties": false, "required": ["type", "anchor"],
         "properties": {
-          "type": { "enum": ["flag", "flags", "icon", "text", "flash", "zoom", "shake", "snow", "warm"] },
+          "type": { "enum": ["flag", "flags", "icon", "text", "flash", "zoom", "shake", "reveal", "snow", "warm"] },
           "anchor": { "$ref": "#/$defs/anchor" },
           "duration": { "type": "number", "exclusiveMinimum": 0 },
           "panel": { "enum": ["game", "cam"] },
@@ -107,6 +107,7 @@
           "strength": { "type": "number", "minimum": 0, "maximum": 1 },
           "amount": { "type": "number", "exclusiveMinimum": 0 },
           "attack_s": { "type": "number", "exclusiveMinimum": 0 },
+          "lead_s": { "type": "number", "exclusiveMinimum": 0, "description": "reveal: secondi di zoom lento prima dell'ancora" },
           "sound": { "type": ["string", "null"], "description": "Id di un sfx; null = muto" },
           "sound_offset_s": { "type": "number" },
           "gain_db": { "type": "number", "minimum": -60, "maximum": 20 }

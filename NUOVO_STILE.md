@@ -22,13 +22,14 @@ In un messaggio breve: cosa hai visto, cosa riprenderai, cosa cambierà con le s
 Canzone, clip e cosa tenere fuori cambiano a ogni video: stanno nelle "Domande per ogni video" di `AGENTS.md`, non qui.
 
 ## 4. Scrivi lo stile in `Stili Video/<nome stile>/`
-- **`REGOLE.md`:** come si monta, in frasi precise e misurate ("una clip ogni 3-6 s, stacco 1-2 s dopo il gol"), non impressioni. Separa **cosa resta sempre** da **cosa cambia a ogni video** (musica, durata, clip, finale): uno stile non è la copia di un solo video.
+- **`REGOLE.md`:** come si monta, in frasi precise e misurate ("una clip ogni 3-6 s, stacco 1-2 s dopo il gol"), non impressioni. Separa **cosa resta sempre** da **cosa cambia a ogni video** (musica, durata, clip, finale): uno stile non è la copia di un solo video. Più le regole sono precise, meno errori fa chi monta, soprattutto con un modello più leggero.
 - **`stile.json`:** parti da `Programma/modello_stile.json`. Campi:
   - `output`: disegno di riferimento (`width` x `height`, verticale 1080x1920), `fps`, `min_short_side` (1440 = almeno 2K), `match_source` per salire alla risoluzione delle clip.
   - `layouts`: per ogni disposizione `regions`, cioè quale zona della clip (`region`) finisce in quale rettangolo `dst` [x, y, larghezza, altezza]. `frame` è la clip intera. `subtitle_y`: altezza dei sottotitoli. Facoltativi: `fade_in_s`, `target_lufs`, `blur`, `brightness`, `lowpass_hz`, `audio_fade_out_s`.
   - `subtitles`: font, `size`, colori, `max_words`, `max_chars`, `uppercase`, `strip_punctuation`. `active_color` è la parola pronunciata.
   - `titles` (targhette) e `cards` (frasi al centro) servono solo se lo stile li usa: i campi si leggono in `Programma/titles.py`.
-  - `effects.defaults`: aspetto di partenza di ogni effetto. `audio`: volume finale; `per_source` pareggia clip registrate a volumi diversi.
+  - `effects.defaults`: aspetto di partenza di ogni effetto. Limiti facoltativi in `effects`, che `verify.py --cuts` controlla da solo: `avoid` (effetti da non usare mai), `max_zooms`, `min_s` (durata minima per tipo), `max_dim_s` (sfocatura massima), `no_text_on` (inquadrature senza scritte), `max_silence_s` (secondi senza parole, solo per video parlati). Quando l'utente boccia qualcosa, mettilo qui oltre che in `REGOLE.md`.
+  - `audio`: volume finale; `per_source` pareggia clip registrate a volumi diversi.
 - **`inquadrature/<nome>.json`:** solo se la registrazione va ritagliata (facecam, gioco, barre). La crea `Programma/calibrate_crop.py`.
 
 Se il riferimento usa qualcosa che il programma non fa, scrivi un piccolo script nella cartella dello stile. Non modificare `Programma/`: un aggiornamento lo sovrascriverebbe.

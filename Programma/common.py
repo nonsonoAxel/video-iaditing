@@ -260,6 +260,31 @@ def resolve_anchor(anchor, timeline, what):
     return hits[0]["t0"] + (anchor["source_time"] - hits[0]["start"]) / hits[0]["speed"]
 
 
+def effect_duration(d, given):
+    """Secondi di un effetto già unito ai valori dello stile. Un gruppo di bandiere dura fino a hold_s dopo l'ultima."""
+    if d["type"] == "flags" and not given and d.get("hold_s"):
+        return max(d.get("delays") or [.35 * (len(d["codes"]) - 1)]) + d["hold_s"]
+    return d.get("duration", 1.0)
+
+
+def expand_effects(effects, cfg):
+    """[(indice, effetto, spostamento in secondi)]. 'reveal' diventa attesa lenta, colpo sulla rivelazione, lampo, scossa e scritta."""
+    out = []
+    for i, e in enumerate(effects or []):
+        if e["type"] != "reveal":
+            out.append((i, e, 0.0))
+            continue
+        d, a = {**cfg.get("defaults", {}).get("reveal", {}), **e}, e["anchor"]
+        lead, last = d.get("lead_s", 1.6), d.get("duration", 1.8)
+        out += [(i, {"type": "zoom", "anchor": a, "amount": d.get("slow", 1.15), "attack_s": lead, "duration": lead}, -lead),
+                (i, {"type": "zoom", "anchor": a, "amount": d.get("amount", 1.4), "attack_s": 0.15, "duration": last}, 0.0),
+                (i, {"type": "flash", "anchor": a, "color": d.get("color", "#ff0000"), "strength": d.get("strength", 0.5), "sound": None}, 0.0),
+                (i, {"type": "shake", "anchor": a, "sound": d.get("sound"), "gain_db": d.get("gain_db", 0)}, 0.0)]
+        if d.get("text"):
+            out.append((i, {"type": "text", "anchor": a, "text": d["text"], "color": d.get("color", "#ff0000"), "duration": last, "sound": None}, 0.0))
+    return out
+
+
 def load_plan(name):
     """Valida schema e coerenza; restituisce tutto ciò che serve a sottotitoli e render."""
     import jsonschema

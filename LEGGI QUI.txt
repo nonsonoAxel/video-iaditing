@@ -20,7 +20,8 @@ parecchi: tante clip, registrazioni lunghe, molti effetti, molte correzioni. Per
 - lascia il ragionamento su Medium
 - scrivi le correzioni tutte insieme; quelle piccole falle a mano
 
-Non risparmiare sul modello: con quelli leggeri (GPT Luna, Claude Haiku) il montaggio esce basilare.
+Quale modello: Claude Opus è quello che monta meglio. Sonnet costa meno della metà, ma riguarda bene
+il video. Con quelli leggeri, come GPT Luna, il montaggio esce basilare.
 
 
 LA PRIMA VOLTA

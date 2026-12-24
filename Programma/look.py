@@ -9,7 +9,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from common import FONTS, StudioError, base_video, cli, ffmpeg, load_plan, owner_dir, probe, project_dir, rel, temp_dir
+from common import FONTS, StudioError, base_video, cli, ffmpeg, final_video, load_plan, owner_dir, probe, project_dir, rel, temp_dir
 
 FONT = "Montserrat-ExtraBold.ttf"
 
@@ -67,6 +67,8 @@ def main():
     if a.cuts:
         p = load_plan(a.cuts)
         video = base_video(a.cuts, p["plan"])
+        if not video.is_file():  # effetti scritti dopo il primo render: la base pulita non è stata ancora rifatta
+            video = final_video(a.cuts)
         eps = 1.5 / p["preset"]["output"]["fps"]
         times = [t for s in p["timeline"][1:] for t in (s["t0"] - eps, s["t0"] + eps)] or [0.0]
         name, folder = "cuts", project_dir(a.cuts) / "look"
@@ -83,7 +85,9 @@ def main():
         if len(times) > 192:
             raise StudioError(f"{len(times)} fotogrammi sono troppi: aumenta --every o restringi --from/--to")
         folder = owner_dir(video) / "look"
-        name = video.stem
+        name = video.stem  # le viste parziali hanno un nome proprio: non sovrascrivono la panoramica
+        if a.times or a.t0 or a.t1:
+            name += f"_{times[0]:.1f}-{times[-1]:.1f}s"
     else:
         raise StudioError("indica un video oppure --cuts NOME")
     for p in sheet(video, times, folder, name):

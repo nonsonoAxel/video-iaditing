@@ -4,7 +4,7 @@
   python Programma/effects.py NOME --photos 8.3,19.2     solo un foglio di anteprima in Progetti/NOME/look/
 
 Parte da capcut_kit/clean.mp4, quindi prima serve render.py. I sottotitoli restano sempre sopra gli effetti.
-Tipi: flag, flags, icon, text, flash, zoom, shake, snow, warm. Valori predefiniti e suoni: "effects" in stile.json.
+Tipi: flag, flags, icon, text, flash, zoom, shake, reveal, snow, warm. Valori predefiniti e suoni: "effects" in stile.json.
 """
 import argparse
 import math
@@ -20,7 +20,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 import subs
-from common import FONTS, LIBRARY, StudioError, cli, encoder_args, ffmpeg, final_video, load_json, load_plan, project_dir, rel, resolve_anchor, tool, work_dir
+from common import FONTS, LIBRARY, StudioError, cli, encoder_args, expand_effects, ffmpeg, effect_duration, final_video, load_json, load_plan, project_dir, rel, resolve_anchor, tool, work_dir
 
 DIRS = {"left": (-1, 0), "right": (1, 0), "top": (0, -1), "bottom": (0, 1), "top-left": (-1, -.8), "top-right": (1, -.8)}
 
@@ -127,8 +127,10 @@ class Fx:
         self.zooms, self.flashes, self.shakes, self.dims = [], [], [], []
         self.objects, self.texts, self.snow, self.warm, self.sounds = [], [], [], [], []
         self.spans = []  # inizio e fine di ogni effetto, per timeline.py
-        for i, e in enumerate(self.items):
-            self.prepare(e, f"effects[{i}] {e['type']}")
+        # Tempi di entrata e uscita: li decide lo stile, uguali per tutti gli effetti
+        self.in_s, self.out_s, self.zoom_out_s = (self.cfg.get(k) for k in ("in_s", "out_s", "zoom_out_s"))
+        for i, e, shift in expand_effects(self.items, self.cfg):
+            self.prepare(e, f"effects[{i}] {e['type']}", shift)
 
     def lib(self, key, typ, what):
         item = self.library.get(key)
@@ -153,17 +155,17 @@ class Fx:
         x, y, w, h = r["dst"]
         return x, y, w, h
 
-    def prepare(self, e, what):
-        kind, t = e["type"], resolve_anchor(e["anchor"], self.tl, what)
+    def prepare(self, e, what, shift=0.0):
+        kind, t = e["type"], max(0.0, resolve_anchor(e["anchor"], self.tl, what) + shift)
         d = {**self.cfg["defaults"].get(kind, {}), **e}
-        end = min(self.dur, t + d.get("duration", 1.0))
+        end = min(self.dur, t + effect_duration(d, "duration" in e))
         gain = d.get("gain_db", 0)
         self.spans.append((t, min(self.dur, t + {"flash": .5, "shake": .4}.get(kind, end - t))))
         if d.get("sound") and kind not in ("flags", "text"):
             self.sound(d["sound"], t + d.get("sound_offset_s", 0), gain, what)
         if kind == "zoom":
             cut = end >= self.dur - .05 or any(abs(s["t0"] - end) < .05 for s in self.tl)
-            self.zooms.append((t, end, d["amount"], d["attack_s"], 0 if cut else .22))
+            self.zooms.append((t, end, d["amount"], d["attack_s"], 0 if cut else self.zoom_out_s or .22))
         elif kind == "flash":
             self.flashes.append((t, rgb(self.color(d["color"])), d["strength"]))
         elif kind == "shake":
@@ -190,7 +192,7 @@ class Fx:
             for i, (c, q) in enumerate(zip(codes, delays)):
                 if t + q >= end:
                     raise StudioError(f"{what}: la bandiera '{c}' arriverebbe dopo la fine dell'effetto")
-                x = .5 + (i - (len(codes) - 1) / 2) * min(.30, .9 / len(codes))
+                x = .5 + (i - (len(codes) - 1) / 2) * min(.6 * d["scale"], .9 / len(codes))
                 self.objects.append(dict(a=t + q, b=end, spr=flag_sprite(c), panel=d["panel"], x=x, y=d["y"], s=d["scale"] * min(1, 3 / len(codes)), into=None, out=(0, -1)))
                 if d.get("sound"):
                     self.sound(d["sound"], t + q, gain, what)
@@ -233,7 +235,8 @@ class Fx:
         return px + x * w, py + y * h
 
     def pose(self, o, t):
-        e, q = back((t - o["a"]) / (.34 if o["into"] else .26)), max(0.0, (t - o["b"] + .24) / .24) ** 2
+        out = self.out_s or .24
+        e, q = back((t - o["a"]) / (self.in_s or (.34 if o["into"] else .26))), max(0.0, (t - o["b"] + out) / out) ** 2
         x, y = self.spot(o["a"], o["panel"], o["x"], o["y"])
         sway, s = .045 * math.sin((t - o["a"]) * 5), o["s"]
         if o["into"]:
@@ -264,7 +267,7 @@ class Fx:
         c[:] = cv2.warpAffine(c, np.float32([[z, 0, cx * (1 - z)], [0, z, cy * (1 - z)]]), (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         for a, b, name in self.dims:
             if a <= t < b:
-                m = min(ease((t - a) / .22), ease((b - t) / .22))
+                m = min(ease((t - a) / (self.in_s or .22)), ease((b - t) / (self.out_s or .22)))
                 px, py, pw, ph = self.panel(t, name)
                 r = f[py:py + ph, px:px + pw]
                 s = cv2.GaussianBlur(cv2.resize(r, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA), (0, 0), 1 + 5 * m)
@@ -296,7 +299,7 @@ class Fx:
                     self.paste(f, spr, W * ((k * .618) % 1) + .04 * W * math.sin(t * 2 + k), y * H, .12 + .22 * r[2], t * (r[3] - .5) * 4 + k, m * (.55 + .45 * r[4]))
         for a, b, pics, panel, x, y, dt in self.texts:
             if a <= t < b:
-                n, out, done = len(pics), ease((b - t) / .16), a + len(pics) * dt
+                n, out, done = len(pics), ease((b - t) / (self.out_s or .16)), a + len(pics) * dt
                 s = 1 + (.10 * math.exp(-(t - done) * 14) if t > done else 0) + .012 * math.sin(t * 7)
                 px, py = self.spot(a, panel, x, y)
                 self.paste(f, pics[min(n, 1 + int((t - a) / dt)) - 1], px, py, s * (.7 + .3 * out), 0, out * (.93 + .07 * math.sin(t * 40)))
