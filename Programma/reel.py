@@ -224,8 +224,8 @@ def new(name, videos, music):
     w = PROJECTS / name
     if w.exists():
         raise StudioError(f"Progetti/{name} esiste già: scegli un altro nome")
-    src = [find(v, d / IN, clips()) for v in videos]
-    song = find(music, d / MUSIC) if music else None
+    src = [find(v, d / IN, clips(), d) for v in videos]  # anche "1 - Da montare/nome.mp4", come lo scrive list
+    song = find(music, d / MUSIC, d) if music else None
     if any(f.suffix.lower() not in VIDEO_EXT for f in src):
         raise StudioError("formato video non riconosciuto")
     if cloud := [f.name for f in src if online_only(f)]:
@@ -257,7 +257,9 @@ def new(name, videos, music):
 def deliver(name):
     base, video = done_dir(), final_video(name)
     if not video.is_file():
-        raise StudioError(f"nessun video finito in Progetti/{name}/finale: servono render.py e, se il piano ha effetti, effects.py")
+        raise StudioError(f"nessun video finito in Progetti/{name}/finale: lancia monta.py {name} --finale")
+    if (PROJECTS / name / "edit_plan.json").stat().st_mtime > video.stat().st_mtime:
+        raise StudioError(f"il piano è cambiato dopo il video finito: lancia monta.py {name} --finale e poi consegna")
     out, n = base / name, 2
     while out.exists():  # la consegna precedente può essere aperta in CapCut: non si tocca
         out, n = base / f"{name} v{n}", n + 1

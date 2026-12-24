@@ -18,6 +18,8 @@ STYLES = ROOT / "Stili Video"      # uno stile = una cartella: REGOLE.md, stile.
 PROJECTS = ROOT / "Progetti"       # un video = una cartella: sorgenti, edit_plan.json, finale/
 VIDEO_EXT = {".mp4", ".mkv", ".mov", ".webm", ".avi", ".m4v"}
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp"}
+DRAFT = os.environ.get("MONTA_BOZZA") == "1"  # lo imposta monta.py: stessi script, video piccolo in una cartella a parte
+DRAFT_SIDE = 540
 
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
@@ -94,8 +96,8 @@ def out_dir(name):
 
 
 def final_video(name):
-    """L'unico video in finale/: quello da pubblicare."""
-    return out_dir(name) / f"{name}.mp4"
+    """L'unico video in finale/: quello da pubblicare. Una bozza non finisce mai lì."""
+    return work_dir(name) / "bozza.mp4" if DRAFT else out_dir(name) / f"{name}.mp4"
 
 
 @contextmanager
@@ -111,7 +113,8 @@ def temp_dir():
 
 def work_dir(name):
     """Passaggi intermedi, pesanti: cartella visibile di proposito, si può cancellare e il render la ricrea."""
-    return PROJECTS / name / "File di lavoro"
+    d = PROJECTS / name / "File di lavoro"
+    return d / "bozza" if DRAFT else d
 
 
 def base_video(name, plan):
@@ -214,6 +217,8 @@ def scale_output(preset, profile, used):
         for r in preset["layouts"][layout]["regions"]:
             _, _, w, h = region_rect(r["region"], profile, info)
             k = max(k, min(w / r["dst"][2], h / r["dst"][3]))
+    if DRAFT:
+        k = min(1.0, DRAFT_SIDE / min(out["width"], out["height"]))
     if k == 1:
         return preset, k
     px = lambda v: round(v * k / 2) * 2
@@ -267,18 +272,20 @@ def effect_duration(d, given):
     return d.get("duration", 1.0)
 
 
-def expand_effects(effects, cfg):
-    """[(indice, effetto, spostamento in secondi)]. 'reveal' diventa attesa lenta, colpo sulla rivelazione, lampo, scossa e scritta."""
+def expand_effects(effects, cfg, timeline, full_cam_s=4.0):
+    """[(indice, effetto, spostamento in secondi)]. 'reveal' diventa attesa lenta, colpo sulla rivelazione, lampo, scossa e scritta.
+    Se subito dopo c'è la webcam a tutto schermo ('faccia') è lei il colpo sul viso: niente zoom prima."""
     out = []
     for i, e in enumerate(effects or []):
         if e["type"] != "reveal":
             out.append((i, e, 0.0))
             continue
         d, a = {**cfg.get("defaults", {}).get("reveal", {}), **e}, e["anchor"]
-        lead, last = d.get("lead_s", 1.6), d.get("duration", 1.8)
-        out += [(i, {"type": "zoom", "anchor": a, "amount": d.get("slow", 1.15), "attack_s": lead, "duration": lead}, -lead),
-                (i, {"type": "zoom", "anchor": a, "amount": d.get("amount", 1.4), "attack_s": 0.15, "duration": last}, 0.0),
-                (i, {"type": "flash", "anchor": a, "color": d.get("color", "#ff0000"), "strength": d.get("strength", 0.5), "sound": None}, 0.0),
+        lead, last, t = d.get("lead_s", 1.6), d.get("duration", 1.8), resolve_anchor(a, timeline, f"effects[{i}] reveal")
+        if not any(s["layout"] == "faccia" and -s["duration"] < s["t0"] - t < full_cam_s for s in timeline):
+            out += [(i, {"type": "zoom", "anchor": a, "amount": d.get("slow", 1.15), "attack_s": lead, "duration": lead}, -lead),
+                    (i, {"type": "zoom", "anchor": a, "amount": d.get("amount", 1.4), "attack_s": 0.15, "duration": last}, 0.0)]
+        out += [(i, {"type": "flash", "anchor": a, "color": d.get("color", "#ff0000"), "strength": d.get("strength", 0.5), "sound": None}, 0.0),
                 (i, {"type": "shake", "anchor": a, "sound": d.get("sound"), "gain_db": d.get("gain_db", 0)}, 0.0)]
         if d.get("text"):
             out.append((i, {"type": "text", "anchor": a, "text": d["text"], "color": d.get("color", "#ff0000"), "duration": last, "sound": None}, 0.0))

@@ -129,7 +129,7 @@ class Fx:
         self.spans = []  # inizio e fine di ogni effetto, per timeline.py
         # Tempi di entrata e uscita: li decide lo stile, uguali per tutti gli effetti
         self.in_s, self.out_s, self.zoom_out_s = (self.cfg.get(k) for k in ("in_s", "out_s", "zoom_out_s"))
-        for i, e, shift in expand_effects(self.items, self.cfg):
+        for i, e, shift in expand_effects(self.items, self.cfg, self.tl):
             self.prepare(e, f"effects[{i}] {e['type']}", shift)
 
     def lib(self, key, typ, what):

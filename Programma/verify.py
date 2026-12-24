@@ -14,6 +14,7 @@ import numpy as np
 
 from analyze import extract_wav, read_wav, tighten, transcribe
 from common import LIBRARY, cli, effect_duration, expand_effects, ffmpeg, final_video, load_json, load_plan, probe, project_dir, region_rect, resolve_anchor, tool, work_dir
+from scheda import game_region, grab, loading as is_loading, result_bar
 from subs import group, norm, timeline_words
 
 
@@ -77,30 +78,19 @@ def screens(p, fps=10, before_s=6.0):
     del risultato, riconosciuta dalla barra viola in basso al centro della pagina di gioco."""
     main_layout = (p["design"].get("draft") or {}).get("main_layout")
 
-    def grab(s, a, length):
-        src = p["sources"][s["source"]]
-        r = next(r["region"] for r in p["preset"]["layouts"][s["layout"]]["regions"] if r["region"] != "facecam")
-        x, y, w, h = region_rect(r, p["profile"], src)
-        raw = subprocess.run([tool("ffmpeg"), "-v", "error", "-ss", f"{a:.3f}", "-t", f"{length:.3f}", "-i", str(src["path"]), "-vf",
-                              f"fps={fps},crop={w}:{h}:{x}:{y},scale=48:48:flags=area,format=rgb24", "-f", "rawvideo", "-"], capture_output=True).stdout
-        return np.frombuffer(raw, np.uint8)[:len(raw) // 6912 * 6912].reshape(-1, 48, 48, 3).astype(np.float32)
-
-    def bar(f):
-        r, g, b = (f[:, 44:, 13:35, k] for k in range(3))
-        return ((b > r + 18) & (b > g + 25) & (b < 150) & (r < 90) & (g < 80)).mean((1, 2)) > .1
-
     def scan(s):
-        if all(r["region"] == "facecam" for r in p["preset"]["layouts"][s["layout"]]["regions"]):
+        region, src = game_region(p["preset"], s["layout"]), p["sources"][s["source"]]
+        if region is None:
             return s["id"], [], []
-        f = grab(s, s["start"], s["src_len"])
-        grey = f.mean(3).reshape(len(f), -1)
-        dark = [i for i, g in enumerate(grey) if g.mean() < 50 and g.std() < 9 and f[i, ..., 2].mean() > f[i, ..., 0].mean() + 8]
+        rect, t0 = region_rect(region, p["profile"], src), s["start"]
+        f = grab(src["path"], rect, t0, s["src_len"], fps)
+        dark = [int(i) for i in np.flatnonzero(is_loading(f))]
         if s["layout"] != main_layout or not len(f):
             return s["id"], dark, []
-        on, t0 = bar(f), s["start"]
+        on = result_bar(f)
         if on[0]:  # il pezzo parte a risultato già comparso: si guarda indietro
             t0 = max(0.0, s["start"] - before_s)
-            on = np.concatenate([bar(grab(s, t0, s["start"] - t0)), on])
+            on = np.concatenate([result_bar(grab(src["path"], rect, t0, s["start"] - t0, fps)), on])
         return s["id"], dark, [(s["source"], t0 + k / fps) for k in range(1, len(on) - 1) if on[k] and on[k + 1] and not on[k - 1]]
 
     with ThreadPoolExecutor(4) as pool:
@@ -269,7 +259,7 @@ def misplaced(p, words):
     def same_scene(a, b, end):  # un vuoto tolto nello stesso posto non cambia scena; il risultato del round sì, e lì c'è un lampo
         return a["source"] == b["source"] and -.05 < b["start"] - a["start"] - a["src_len"] < 5 and not any(b["t0"] - .1 < h < end for h in hits)
 
-    for i, e, shift in expand_effects(p["plan"].get("effects"), cfg):
+    for i, e, shift in expand_effects(p["plan"].get("effects"), cfg, tl):
         source = p["plan"]["effects"][i]["type"]
         kind, what = e["type"], f"effects[{i}] {source}"
         d = {**cfg.get("defaults", {}).get(kind, {}), **e}
