@@ -20,6 +20,18 @@ video-iaditing/     il PROGETTO da aprire
 └─ Programma/       script, font, suoni
 ```
 
+## Cosa gli dai, cosa ricevi
+| | Reel verticale* | Highlight |
+|---|---|---|
+| **Gli dai** | una partita registrata di circa 3:25, 260 MB | 13 clip, 4:40 in tutto, 1,2 GB |
+| **Ricevi** | un video di circa 1:05, 290 MB | un video di 1:11, 340 MB |
+| **Token nuovi** | 170 mila | 420 mila |
+| **Token dalla cache** | 3 milioni, pesano molto meno | 7 milioni |
+
+*\*Medie delle nostre prove: 16 reel da 2 partite, token contati sui 10 montati da zero. Tutto in 2K a 60 fps.*
+
+Servono circa 10 GB liberi, più le copie delle clip. Scheda NVIDIA consigliata, non obbligatoria. Per usare meno token: poche clip e le correzioni in un solo messaggio.
+
 ## Quale modello usare
 **Claude Opus, ragionamento Medium.** Sonnet per spendere meno, riguardando meglio il video.
 
@@ -33,10 +45,6 @@ video-iaditing/     il PROGETTO da aprire
 Più lo stile è preciso, meno conta il modello: con regole vaghe Sonnet tagliava a caso. Quelli leggeri, come GPT Luna, danno un montaggio basilare.
 
 *\*Stima ai prezzi API, con un abbonamento usi i limiti del piano. Poche prove, su reel di circa un minuto.*
-
-## Spazio e token
-- **Spazio:** circa 10 GB liberi, più le copie delle clip. Scheda NVIDIA consigliata, non obbligatoria.
-- **Token:** un reel di un minuto ne usa circa 150 mila nuovi e 3 milioni dalla cache, che pesano molto meno. Un highlight di 12 clip più del doppio. Risparmi con poche clip e le correzioni in un solo messaggio.
 
 **Aggiornare:** estrai la versione nuova sopra la vecchia. Stili, progetti e impostazioni restano.
 
