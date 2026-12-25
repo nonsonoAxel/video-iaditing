@@ -114,7 +114,7 @@ def hidden_guess(p, shown, before_s=1.5, min_s=.4):
     return found
 
 
-def dead_air(p, words, shown, max_s, opening_s=2.0, before_s=2.0, after_s=3.0, ending_s=3.0, new_round_s=20):
+def dead_air(p, words, shown, max_s, opening_s=2.0, before_s=2.0, after_s=2.0, ending_s=3.0, new_round_s=20):
     """Tratti senza una parola a schermo più lunghi di max_s. Non conta il tempo intorno a un risultato né la webcam a tutto schermo;
     a inizio round ce n'è opening_s in più, in coda al video fino a ending_s."""
     tl, layouts, found, openings, last = p["timeline"], p["preset"]["layouts"], [], [], float("-inf")
