@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 from common import PROGRAM, PROJECTS, ROOT, VIDEO_EXT, StudioError, cli, ffmpeg, final_video, load_json, load_plan, probe, save_json, tool, work_dir
@@ -129,6 +130,9 @@ def check():
             print("MANCA il filtro dei sottotitoli: serve la versione completa di FFmpeg (winget install Gyan.FFmpeg)")
         gpu = ffmpeg(["-f", "lavfi", "-i", "color=s=640x360:d=0.2", "-c:v", "h264_nvenc", "-f", "null", "-"], check=False).returncode == 0
         print("OK    scheda NVIDIA" if gpu else "NOTA  nessuna scheda NVIDIA utilizzabile: funziona, ma più lentamente")
+        if gpu and not list(Path(sysconfig.get_paths()["purelib"]).glob("nvidia/cu*/bin")) and not shutil.which("cublas64_12.dll"):
+            ok = False
+            print("MANCANO le librerie della scheda NVIDIA, circa 2 GB: pip install -r Programma/requirements-nvidia.txt")
     for mod in ("faster_whisper", "cv2", "PIL", "jsonschema"):
         try:
             __import__(mod)

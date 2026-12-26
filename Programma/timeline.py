@@ -168,9 +168,9 @@ def xmeml(title, p, videos, audios):
         if key in seen:
             return f'<file id="{seen[key]}"/>'
         seen[key] = f"file-{len(seen) + 1}"
-        media = ""
+        media, (wide, high) = "", c.get("size", (out["width"], out["height"]))
         if c["video"]:
-            media += f"<video><duration>{c['length']}</duration><samplecharacteristics>{rate}<width>{out['width']}</width><height>{out['height']}</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic></samplecharacteristics></video>"
+            media += f"<video><duration>{c['length']}</duration><samplecharacteristics>{rate}<width>{wide}</width><height>{high}</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic></samplecharacteristics></video>"
         if c["audio"]:
             media += f"<audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>{c.get('channels', 2)}</channelcount></audio>"
         url = "file://localhost/" + key.as_posix().replace("%", "%25").replace(" ", "%20").replace("#", "%23").replace(":", "%3a", 1)

@@ -14,7 +14,7 @@ import numpy as np
 
 from analyze import extract_wav, read_wav, tighten, transcribe
 from common import LIBRARY, cli, effect_duration, expand_effects, ffmpeg, final_video, load_json, load_plan, probe, project_dir, region_rect, resolve_anchor, tool, work_dir
-from scheda import game_region, grab, loading as is_loading, result_bar
+from scheda import game_region, grab, loading as is_loading, result_bar, still_edge
 from subs import group, norm, timeline_words
 
 
@@ -74,24 +74,24 @@ def source_time(p, segment, t):
 
 
 def screens(p, fps=10, before_s=6.0):
-    """Guarda la parte di gioco di ogni pezzo. Restituisce {id: fotogrammi di caricamento} e [(sorgente, secondo)] in cui compare la mappa
-    del risultato, riconosciuta dalla barra viola in basso al centro della pagina di gioco."""
+    """Guarda la parte di gioco di ogni pezzo. Restituisce {id: fotogrammi di caricamento}, [(sorgente, secondo)] in cui compare la mappa
+    del risultato, riconosciuta dalla barra viola in basso al centro della pagina di gioco, e i bordi in cui si vede altro dal gioco."""
     main_layout = (p["design"].get("draft") or {}).get("main_layout")
 
     def scan(s):
         region, src = game_region(p["preset"], s["layout"]), p["sources"][s["source"]]
         if region is None:
-            return s["id"], [], []
+            return s["id"], [], [], None
         rect, t0 = region_rect(region, p["profile"], src), s["start"]
         f = grab(src["path"], rect, t0, s["src_len"], fps)
         dark = [int(i) for i in np.flatnonzero(is_loading(f))]
         if s["layout"] != main_layout or not len(f):
-            return s["id"], dark, []
+            return s["id"], dark, [], None
         on = result_bar(f)
         if on[0]:  # il pezzo parte a risultato già comparso: si guarda indietro
             t0 = max(0.0, s["start"] - before_s)
             on = np.concatenate([result_bar(grab(src["path"], rect, t0, s["start"] - t0, fps)), on])
-        return s["id"], dark, [(s["source"], t0 + k / fps) for k in range(1, len(on) - 1) if on[k] and on[k + 1] and not on[k - 1]]
+        return s["id"], dark, [(s["source"], t0 + k / fps) for k in range(1, len(on) - 1) if on[k] and on[k + 1] and not on[k - 1]], f
 
     with ThreadPoolExecutor(4) as pool:
         rows = list(pool.map(scan, p["timeline"]))
@@ -99,7 +99,8 @@ def screens(p, fps=10, before_s=6.0):
     for r in sorted(r for row in rows for r in row[2]):
         if not shown or shown[-1][0] != r[0] or r[1] - shown[-1][1] > 1:
             shown.append(r)
-    return {i: dark for i, dark, _ in rows}, shown
+    pages = [r[3] for r in rows if r[3] is not None]
+    return {r[0]: r[1] for r in rows}, shown, still_edge(np.concatenate(pages)) if pages else ""
 
 
 def hidden_guess(p, shown, before_s=1.5, min_s=.4):
@@ -314,7 +315,9 @@ def main():
     cfg = p["design"].get("effects") or {}
     shown = []
     if cfg.get("max_empty_s") is not None:
-        loading, shown = screens(p)
+        loading, shown, edge = screens(p)
+        if edge:
+            wrong.append(f"nel riquadro del gioco si vede la barra del browser o un bordo nero ({edge}): ricalibra l'inquadratura")
         wrong += empty_screens(p, loading, cfg["max_empty_s"]) + hidden_guess(p, shown)
     if cfg.get("max_silence_s"):
         wrong += dead_air(p, words, shown, cfg["max_silence_s"])

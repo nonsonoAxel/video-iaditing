@@ -29,7 +29,7 @@ def run(script, *more, may_fail=False):
     r = subprocess.run([sys.executable, "-X", "utf8", str(PROGRAM / script), *more], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode and not may_fail:
         raise StudioError(f"{script} si è fermato:\n{(r.stdout + r.stderr).strip()[-3000:]}")
-    return r.returncode, r.stdout.strip()
+    return r.returncode, (r.stdout + (r.stderr if r.returncode else "")).strip()
 
 
 def effect_times(p, soon_s=.4, written_s=1.0, apart_s=.7):
@@ -70,10 +70,6 @@ def main():
         print(f"Immagini da aprire: prima e dopo ogni taglio {files[0]}; {'effetti' if times else 'panoramica'} {files[1]}")
     print(f"{'VIDEO FINALE' if args.finale else 'BOZZA'} {rel(video)}, {p['duration']:.1f}s, fatta in {time.time() - began:.0f}s"
           + ("" if args.finale else f". Quando va bene: monta.py {name} --finale"))
-    if args.finale:
-        lost, page = run("revisione.py", name, "--video", str(video), may_fail=True)
-        if not lost:
-            print(f"Pagina per rivederlo e segnare le correzioni: {page.splitlines()[-2]}")
     return failed
 
 

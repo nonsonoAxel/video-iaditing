@@ -23,7 +23,7 @@ Falle **tutte in un solo messaggio, numerate**, e aspetta: non saltarne nessuna,
 **Appena dice sì**, prima di installare, scrivi le quattro risposte in `configurazione in corso.txt` in questa cartella: l'installazione può chiedere di riaprire l'app e la chat nuova riparte da lì. Cancellalo quando la prova gli piace.
 
 ## Installazione
-Dopo il sì al riepilogo puoi installare. Di' prima cosa stai per installare e quanto occupa: Python, FFmpeg, librerie (circa 2,4 GB) e, alla prima analisi, il modello per la trascrizione (circa 1,6 GB).
+Dopo il sì al riepilogo puoi installare. Di' prima cosa stai per installare e quanto occupa: Python, FFmpeg, librerie (circa 0,4 GB, più 2 se il PC ha una scheda NVIDIA) e, alla prima analisi, il modello per la trascrizione (circa 1,6 GB).
 1. Quello che manca tra Python 3.12 (`winget install Python.Python.3.12`) e FFmpeg (`winget install Gyan.FFmpeg`). Se dopo non vengono trovati, fai riaprire l'app e di' di scrivere "continua la configurazione" in una chat nuova.
 2. In questa cartella:
    ```powershell
@@ -32,7 +32,7 @@ Dopo il sì al riepilogo puoi installare. Di' prima cosa stai per installare e q
    ```
 3. Cartelle: `.venv\Scripts\python.exe Programma/reel.py setup --folder "<cartella di lavoro>" --clips "<cartella delle clip>"`. Senza `--clips` se le mette lui a mano.
    La cartella di lavoro è fuori da questo progetto: se il tuo ambiente limita dove puoi scrivere o l'accesso a internet, chiedi l'autorizzazione e spiega a cosa serve.
-4. `Programma/reel.py check` finché dice "Tutto pronto".
+4. `Programma/reel.py check` finché dice "Tutto pronto". Le librerie NVIDIA (`Programma/requirements-nvidia.txt`) solo se le chiede lui.
 
 Spiegagli le cartelle con il percorso completo: `1 - Da montare` (solo se mette le clip a mano), `2 - Musica` (canzoni, se ne vuole), `3 - Video pronti` (qui trova i risultati). Le copie delle clip stanno in `Progetti/` dentro questa cartella: a video finito gli chiedi se cancellarle.
 

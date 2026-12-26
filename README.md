@@ -2,16 +2,16 @@
 
 Un assistente IA (Claude Code, Codex o T3 Code) monta i tuoi video sul tuo PC Windows, nello stile di un video scelto da te.
 
-[![Come funziona, in poco più di un minuto](media/come-funziona.webp)](media/come-funziona.mp4)
+[![Come funziona, in un minuto e mezzo](media/come-funziona.webp)](media/come-funziona.mp4)
 
 *Clicca per il video con l'audio.*
 
 ## Come funziona
 1. **[Scarica l'ultima versione](../../releases/latest/download/video-iaditing.zip)**, estrai lo zip e segui `LEGGI QUI.txt`.
 2. Apri la cartella `video-iaditing` come **progetto** nell'assistente e scrivi *"facciamo la configurazione iniziale"*.
-3. **Un video = una chat nuova in quel progetto.** Scrivi *"monta il video nuovo"* e rispondi alle domande.
+3. **Un video = una chat nuova in quel progetto.** Scrivi *"monta il video nuovo"*: ti fa al massimo sei domande con la risposta già proposta, puoi scrivere solo "ok".
 
-Ricevi il **video finito**, una **pagina per rivederlo** (premi un pulsante dove vuoi una correzione o un effetto e incolli le note in chat) e i **file per correggerlo** in CapCut, Premiere o DaVinci. Gli originali non vengono modificati. Il programma non carica niente online, ma l'IA vede i fotogrammi e le trascrizioni che le servono.
+Prima di musica ed effetti ricevi un file con i soli **tagli**: li sistemi in CapCut e l'IA riparte dai tuoi. Alla fine hai il **video finito** e i **file per correggerlo** in CapCut, Premiere o DaVinci. Gli originali non vengono modificati. Il programma non carica niente online, ma l'IA vede i fotogrammi e le trascrizioni che le servono.
 
 ```text
 video-iaditing/     il PROGETTO da aprire

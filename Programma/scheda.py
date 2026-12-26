@@ -33,15 +33,26 @@ def grab(path, rect, a, length, fps=10):
 
 
 def result_bar(f):
-    """La mappa del risultato si riconosce dalla barra viola in basso al centro della pagina di gioco."""
-    r, g, b = (f[:, 44:, 13:35, k] for k in range(3))
-    return ((b > r + 18) & (b > g + 25) & (b < 150) & (r < 90) & (g < 80)).mean((1, 2)) > .1
+    """La mappa del risultato si riconosce dalla barra viola in basso al centro della pagina di gioco.
+    Sopra la barra c'è la mappa: se anche lì è viola è un'ombra sulla strada o un'altra pagina."""
+    r, g, b = (f[:, 38:, 13:35, k] for k in range(3))
+    purple = (b > r + 18) & (b > g + 25) & (b < 150) & (r < 90) & (g < 80)
+    return (purple[:, 6:].mean((1, 2)) > .06) & (purple[:, :5].mean((1, 2)) < .07)
 
 
 def loading(f):
     """Schermata di caricamento: scura, uniforme e tendente al blu."""
     grey = f.mean(3).reshape(len(f), -1)
-    return np.array([g.mean() < 50 and g.std() < 9 and x[..., 2].mean() > x[..., 0].mean() + 8 for g, x in zip(grey, f)], bool)
+    return np.array([g.mean() < 50 and g.std() < 13 and x[..., 2].mean() > x[..., 0].mean() + 8 for g, x in zip(grey, f)], bool)
+
+
+def still_edge(f):
+    """Dove il riquadro del gioco resta fermo per tutta la registrazione: lì non c'è la pagina ma la barra del browser o un bordo nero. '' se è a posto."""
+    if len(f) < 30:
+        return ""
+    move = f.mean(3).std(0)
+    edges = {"in alto": move[0], "in basso": move[-1], "a sinistra": move[:, 0], "a destra": move[:, -1]}
+    return ", ".join(k for k, v in edges.items() if np.median(v) < 2)
 
 
 def runs(flags, fps, join_s=0.0):
@@ -56,19 +67,23 @@ def runs(flags, fps, join_s=0.0):
     return out
 
 
-def find_rounds(path, rect, duration, fps=10, chunk=15, stays_s=1.5):
-    """[(inizio, risultato, fine)]: strada caricata, mappa del risultato, caricamento dopo (o fine del video).
-    La barra del risultato resta fino al caricamento: così non si confonde con un oggetto viola o blu inquadrato per strada."""
+def whole(path, rect, duration, fps=10, chunk=15):
+    """Il riquadro del gioco per tutta la registrazione, rimpicciolito come in grab()."""
     with ThreadPoolExecutor(4) as pool:  # pezzi separati: ffmpeg da solo non usa tutto il processore
-        f = np.concatenate(list(pool.map(lambda a: grab(path, rect, a, min(chunk, duration - a), fps), np.arange(0, duration - .2, chunk))))
+        return np.concatenate(list(pool.map(lambda a: grab(path, rect, a, min(chunk, duration - a), fps), np.arange(0, duration - .2, chunk))))
+
+
+def find_rounds(f, fps=10, stays_s=1.5):
+    """[(inizio, risultato, fine)]: strada caricata, mappa del risultato, caricamento dopo (per l'ultimo round, fine della mappa).
+    La barra del risultato resta fino al caricamento: così non si confonde con un oggetto viola o blu inquadrato per strada."""
     waits = [w for w in runs(loading(f), fps) if w[1] - w[0] >= .2]
     rounds, last = [], 0.0
     for a, b in runs(result_bar(f), fps, join_s=.5):
-        end = next((x for x, _ in waits if x > a), duration)
-        if b - a < .3 or (end - b > 1 and b - a < stays_s) or (rounds and a < rounds[-1][2]):
+        end = next((x for x, _ in waits if x > a), None)
+        if b - a < (.3 if end else 1) or (end and end - b > 1 and b - a < stays_s) or (rounds and a < rounds[-1][2]):
             continue
-        rounds.append((next((y for x, y in waits if x >= last - .2 and y < a), last), a, end))
-        last = end
+        rounds.append((next((y for x, y in waits if x >= last - .2 and y < a), last), a, end or b))
+        last = end or b
     return rounds
 
 
@@ -180,7 +195,10 @@ def main():
         lines.append(f"=== {sid}: {m['duration']:.1f}s, {m['width']}x{m['height']}")
         if (preset.get("effects") or {}).get("max_empty_s") is not None and region and (profile or region == "frame"):
             rect = region_rect(region, profile, m)
-            rounds = find_rounds(path, rect, m["duration"])
+            page = whole(path, rect, m["duration"])
+            rounds = find_rounds(page)
+            if edge := still_edge(page):
+                lines.append(f"ERRORE: nel riquadro del gioco si vede la barra del browser o un bordo nero ({edge}). Ricalibra l'inquadratura prima di tagliare.")
         titles = []  # (secondo, titolo): si infilano tra le frasi
         for k, (s, t, e) in enumerate(rounds, 1):
             titles += [(s - .3, f"-- ROUND {k}: strada da {s:.1f}, risultato a {t:.1f}, finisce a {e:.1f}"), (t, f"   risultato del round {k}, a {t:.1f}:")]

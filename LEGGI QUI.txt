@@ -11,8 +11,8 @@ COSA TI SERVE
 
 
 COSA SCARICA E COSA CONSUMA
-La prima volta l'IA installa, dopo il tuo sì: Python, FFmpeg, le librerie (circa 2,4 GB) e il modello
-che riconosce le parole (circa 1,6 GB). Si fa una volta sola.
+La prima volta l'IA installa, dopo il tuo sì: Python, FFmpeg, le librerie (circa 0,4 GB, 2,4
+con una scheda NVIDIA) e il modello che riconosce le parole (circa 1,6 GB). Si fa una volta sola.
 
 Il montaggio lo decide l'IA, quindi consuma i token del tuo piano. Un video complesso ne usa
 parecchi: tante clip, registrazioni lunghe, molti effetti, molte correzioni. Per spendere meno:
@@ -53,19 +53,24 @@ Non creare un altro progetto. Apri la chat e scrivi per esempio:
 
    monta il video nuovo
 
-Ti fa qualche domanda (che video è, dove lo pubblichi, quali clip, cosa tenere fuori) e crea il
-progetto dopo il tuo sì. Se è tutto uguale alla volta scorsa, rispondi: come l'altra volta
+Ti fa al massimo sei domande, tutte insieme e con la risposta già proposta: quali clip, che video è,
+i momenti, il tono, la musica, cosa tenere fuori. Se va tutto bene scrivi "ok", altrimenti solo i
+numeri da cambiare. Poi crea il progetto dopo il tuo sì.
 Se non sai cosa rispondere, scrivi "boh": sceglie lei e ti dice perché.
+
+Prima di mettere musica ed effetti l'IA si ferma e ti dà un file con i soli tagli:
+- Se ti fidi, rispondi: ok
+- Se vuoi cambiarli, apri un progetto nuovo in CapCut, Importa > Timeline, e scegli quel file.
+  Trascinalo sulla timeline, tasto destro > Annulla clip composta. Accorcia, allunga, sposta o togli i
+  pezzi. Per una richiesta scrivi un testo nel punto giusto. Poi chiudi il progetto e scrivi: fatto
+- Se non usi CapCut, chiedi una bozza e correggi in chat.
 
 Alla fine ti lascia due cose in "3 - Video pronti":
 - il video finito, da pubblicare
 - i file per correggerlo a mano in CapCut, Premiere o DaVinci, se vuoi sistemare tu il lavoro dell'IA
 
-Per cambiare qualcosa hai tre strade:
-- Apri la pagina "Rivedi..." che ti indica l'IA: guardi il video e premi un pulsante dove vuoi una
-  correzione o un effetto. Alla fine premi "Copia le note" e le incolli nella stessa chat.
-- Lo scrivi in chat, con i minuti: a 0:22 mi tagli l'ultima parola, a 0:40 abbassa la musica
-- Lo sistemi tu nel programma di editing.
+Per cambiare qualcosa nel video finito scrivilo in chat, con i minuti:
+a 0:22 mi tagli l'ultima parola, a 0:40 abbassa la musica
 
 Per un altro stile: "creiamo uno stile nuovo da questo video", con il file o il link.
 

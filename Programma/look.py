@@ -10,10 +10,25 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from common import FONTS, StudioError, base_video, cli, ffmpeg, final_video, load_plan, owner_dir, probe, project_dir, rel, temp_dir
-from revisione import segments
+from common import FONTS, StudioError, base_video, cli, ffmpeg, final_video, load_json, load_plan, owner_dir, probe, project_dir, rel, temp_dir
 
 FONT = "Montserrat-ExtraBold.ttf"
+
+
+def starts(name, pdir, video, fps):
+    """Il secondo in cui comincia ogni pezzo del video. Se nasce da una griglia di clip in secondi si legge quella, altrimenti il piano."""
+    grids = [pdir / f"{video.stem}.json", *([pdir / "griglia.json"] if video.stem == name else [])]
+    for f in grids:
+        g = load_json(f) if f.is_file() else {}
+        if "cartella" in g:
+            out, n = [], 0
+            for c in g["clip"]:
+                out.append(n / fps)
+                n += round((c["a"] - c["da"]) * fps)
+            return out
+    if not (pdir / "edit_plan.json").is_file():
+        raise StudioError(f"non so quali clip ci sono in {video.name}: manca {rel(grids[0])} o edit_plan.json")
+    return [s["t0"] for s in load_plan(name)["timeline"]]
 
 
 def sheet(video, times, folder, name, per_sheet=24):
@@ -71,7 +86,7 @@ def main():
         if not video.is_file():
             raise StudioError(f"video mancante: {a.video}")
         fps = probe(video)["fps_avg"]
-        times = [t for s in segments(a.cuts, project_dir(a.cuts), video, fps)[0][1:] for t in (s["t0"] - 1.5 / fps, s["t0"] + 4.5 / fps)] or [0.0]
+        times = [t for s in starts(a.cuts, project_dir(a.cuts), video, fps)[1:] for t in (s - 1.5 / fps, s + 4.5 / fps)] or [0.0]
         name, folder = f"cuts_{video.stem}", project_dir(a.cuts) / "look"
     elif a.cuts:
         p = load_plan(a.cuts)
