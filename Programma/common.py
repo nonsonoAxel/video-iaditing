@@ -20,6 +20,7 @@ VIDEO_EXT = {".mp4", ".mkv", ".mov", ".webm", ".avi", ".m4v"}
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp"}
 DRAFT = os.environ.get("MONTA_BOZZA") == "1"  # lo imposta monta.py: stessi script, video piccolo in una cartella a parte
 DRAFT_SIDE = 540
+CAPCUT = Path(os.environ.get("LOCALAPPDATA", "")) / "CapCut/User Data/Projects/com.lveditor.draft/root_meta_info.json"  # elenco dei progetti: nasce al primo avvio di CapCut
 
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
@@ -34,7 +35,7 @@ class StudioError(Exception):
 INTERNAL = {
     ROOT: (".git", ".venv", ".tmp", ".gitattributes", ".gitignore", "*.md", "config.json", "Programma", "Condivisione"),
     STYLES: ("Archivio", "*/inquadrature", "*/pacchetto", "*/*.json", "*/*.ps1"),
-    PROJECTS: (".gitkeep", "*/analysis", "*/look", "*/zoom", "*/calibration", "*/*.log", "*/edit_plan*.json"),
+    PROJECTS: (".gitkeep", "*/analysis", "*/look", "*/zoom", "*/calibration", "*/*.log", "*/edit_plan*.json", "*/tagli_visti.json"),
 }
 
 
@@ -109,6 +110,13 @@ def temp_dir():
         yield d
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+def cuts_seen(name, video=""):
+    """Ferma chi aggiunge musica, sottotitoli ed effetti a tagli che l'utente non ha ancora visto in CapCut. Vale per tutti gli stili, senza eccezioni."""
+    r = subprocess.run([sys.executable, "-X", "utf8", str(PROGRAM / "capcut.py"), name, *([video] if video else []), "--visti"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        raise StudioError((r.stderr or r.stdout).strip().removeprefix("ERRORE: "))
 
 
 def work_dir(name):

@@ -6,12 +6,13 @@ Un assistente IA che monta i tuoi video sul tuo PC, nello stile di un video che 
 COSA TI SERVE
 - Un PC Windows. Una scheda NVIDIA è consigliata: senza funziona, ma più lentamente.
 - T3 Code, Claude Code oppure Codex, con l'accesso già fatto al tuo account Claude o ChatGPT.
-- Un video da usare come riferimento: il file, oppure il link.
+- CapCut per PC, dove riguardi i tagli di ogni video. Se non ce l'hai lo installa l'IA.
+- Un video da imitare, il file oppure il link: lo chiede quando fai il tuo primo video.
 - Circa 10 GB liberi, più lo spazio per le copie delle clip.
 
 
 COSA SCARICA E COSA CONSUMA
-La prima volta l'IA installa, dopo il tuo sì: Python, FFmpeg, le librerie (circa 0,4 GB, 2,4
+La prima volta l'IA installa, dopo il tuo sì: Python, FFmpeg, CapCut, le librerie (circa 0,4 GB, 2,4
 con una scheda NVIDIA) e il modello che riconosce le parole (circa 1,6 GB). Si fa una volta sola.
 
 Il montaggio lo decide l'IA, quindi consuma i token del tuo piano. Un video complesso ne usa
@@ -40,8 +41,8 @@ LA PRIMA VOLTA
 
    facciamo la configurazione iniziale
 
-Da qui ti guida l'IA, con quattro domande: da dove prendere le clip, se copiarle, dove metterti
-i video finiti e quale video usare come riferimento per lo stile. Installa lei quello che manca:
+Da qui ti guida l'IA, con tre domande: da dove prendere le clip, se copiarle e dove metterti
+i video finiti. Installa lei quello che manca:
 può volerci un po'. Se ti chiede di riaprire l'app, fallo, apri una chat nuova
 sulla stessa cartella e scrivi: continua la configurazione
 
@@ -57,13 +58,14 @@ Ti fa al massimo sei domande, tutte insieme e con la risposta già proposta: qua
 i momenti, il tono, la musica, cosa tenere fuori. Se va tutto bene scrivi "ok", altrimenti solo i
 numeri da cambiare. Poi crea il progetto dopo il tuo sì.
 Se non sai cosa rispondere, scrivi "boh": sceglie lei e ti dice perché.
+Al primo video ti chiede anche un video da imitare: da lì ricava il tuo stile e poi lo riusa.
 
-Prima di mettere musica ed effetti l'IA si ferma e ti dà un file con i soli tagli:
-- Se ti fidi, rispondi: ok
-- Se vuoi cambiarli, apri un progetto nuovo in CapCut, Importa > Timeline, e scegli quel file.
-  Trascinalo sulla timeline, tasto destro > Annulla clip composta. Accorcia, allunga, sposta o togli i
-  pezzi. Per una richiesta scrivi un testo nel punto giusto. Poi chiudi il progetto e scrivi: fatto
-- Se non usi CapCut, chiedi una bozza e correggi in chat.
+Prima di mettere musica ed effetti l'IA si ferma e ti dà un file con i soli tagli. Riguardarli in
+CapCut è obbligatorio, anche se poi non cambi niente:
+- apri un progetto nuovo in CapCut, Importa > Timeline, e scegli quel file
+- trascinalo sulla timeline, tasto destro > Annulla clip composta
+- accorcia, allunga, sposta o togli i pezzi. Per una richiesta scrivi un testo nel punto giusto
+- chiudi il progetto e scrivi in chat: fatto
 
 Alla fine ti lascia due cose in "3 - Video pronti":
 - il video finito, da pubblicare
@@ -72,7 +74,7 @@ Alla fine ti lascia due cose in "3 - Video pronti":
 Per cambiare qualcosa nel video finito scrivilo in chat, con i minuti:
 a 0:22 mi tagli l'ultima parola, a 0:40 abbassa la musica
 
-Per un altro stile: "creiamo uno stile nuovo da questo video", con il file o il link.
+Per un altro stile basta mandare un altro video da imitare, il file o il link, quando ti fa le domande.
 
 
 SE QUALCOSA NON VA

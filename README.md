@@ -11,7 +11,7 @@ Un assistente IA (Claude Code, Codex o T3 Code) monta i tuoi video sul tuo PC Wi
 2. Apri la cartella `video-iaditing` come **progetto** nell'assistente e scrivi *"facciamo la configurazione iniziale"*.
 3. **Un video = una chat nuova in quel progetto.** Scrivi *"monta il video nuovo"*: ti fa al massimo sei domande con la risposta già proposta, puoi scrivere solo "ok".
 
-Prima di musica ed effetti ricevi un file con i soli **tagli**: li sistemi in CapCut e l'IA riparte dai tuoi. Alla fine hai il **video finito** e i **file per correggerlo** in CapCut, Premiere o DaVinci. Gli originali non vengono modificati. Il programma non carica niente online, ma l'IA vede i fotogrammi e le trascrizioni che le servono.
+Prima di musica ed effetti ricevi un file con i soli **tagli**: li guardi in CapCut, sistemi quello che vuoi e l'IA riparte da lì. È un passaggio obbligatorio. Alla fine hai il **video finito** e i **file per correggerlo** in CapCut, Premiere o DaVinci. Gli originali non vengono modificati. Il programma non carica niente online, ma l'IA vede i fotogrammi e le trascrizioni che le servono.
 
 ```text
 video-iaditing/     il PROGETTO da aprire
@@ -30,7 +30,7 @@ video-iaditing/     il PROGETTO da aprire
 
 *\*Medie di 16 reel montati da 2 partite; token contati sui 10 fatti da zero. Tutto in 2K a 60 fps.*
 
-Servono circa 10 GB liberi, più le copie delle clip. Scheda NVIDIA consigliata, non obbligatoria. Per usare meno token: poche clip e le correzioni in un solo messaggio.
+Servono CapCut per PC e circa 10 GB liberi, più le copie delle clip. Scheda NVIDIA consigliata, non obbligatoria. Per usare meno token: poche clip e le correzioni in un solo messaggio.
 
 ## Quale modello usare
 **Claude Opus, ragionamento Medium.** Sonnet per spendere meno, riguardando meglio il video.

@@ -20,7 +20,7 @@ import sys
 import sysconfig
 from pathlib import Path
 
-from common import PROGRAM, PROJECTS, ROOT, VIDEO_EXT, StudioError, cli, ffmpeg, final_video, load_json, load_plan, probe, save_json, tool, work_dir
+from common import CAPCUT, PROGRAM, PROJECTS, ROOT, STYLES, VIDEO_EXT, StudioError, cli, ffmpeg, final_video, load_json, load_plan, probe, save_json, tool, work_dir
 
 CONFIG = ROOT / "config.json"
 IN, MUSIC, DONE = "1 - Da montare", "2 - Musica", "3 - Video pronti"
@@ -139,6 +139,11 @@ def check():
         except ImportError:
             ok = False
             print(f"MANCA {mod}: pip install -r Programma/requirements.txt")
+    if CAPCUT.is_file():
+        print("OK    CapCut")
+    else:
+        ok = False
+        print("MANCA CapCut per PC, dove si rivedono i tagli: winget install ByteDance.CapCut, poi va aperto una volta")
     try:
         d = folder()
         print(f"OK    cartella di lavoro: {d} ({shutil.disk_usage(d).free / 1e9:.0f} GB liberi)")
@@ -189,6 +194,7 @@ def answers(pairs):
 def show_answers():
     last = load_json(CONFIG).get("answers")
     print("Ultime risposte: " + ("; ".join(f"{k}: {v}" for k, v in last.items()) if last else "nessuna, è il primo video"))
+    print("Stili: " + (", ".join(f.parent.name for f in sorted(STYLES.glob("*/REGOLE.md"))) or "nessuno, nella domanda 2 chiedi anche un video da imitare"))
 
 
 def day(f):

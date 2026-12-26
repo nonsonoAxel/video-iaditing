@@ -2,6 +2,7 @@
 
   python Programma/capcut.py NOME [VIDEO] --manda            crea il file da importare: solo le clip, in ordine, col loro audio
   python Programma/capcut.py NOME [VIDEO] --leggi [--prova]  rilegge il progetto CapCut e rimette i tagli nel piano; con --prova li dice soltanto
+  python Programma/capcut.py NOME [VIDEO] --visti            si ferma se l'utente non ha ancora visto questi tagli in CapCut: lo chiama il montaggio
 
 VIDEO serve solo agli stili con più video per progetto (parte1). Non serve aver montato niente: bastano i tagli in edit_plan.json. Uno stile che li tiene
 in un file suo mette nella propria cartella `tagli.py`, con due funzioni:
@@ -9,6 +10,7 @@ in un file suo mette nella propria cartella `tagli.py`, con due funzioni:
   rimetti(pdir, video, pezzi)   -> ({file: contenuto}, [avvisi]); pezzi = [{id, da?, a?}] nell'ordine nuovo, senza `da` o `a` se non sono cambiati
 Accorciare, allungare, togliere, dividere e spostare tornano nel piano da soli; clip aggiunte e testi
 scritti sulla timeline (richieste: "qui uno zoom") sono stampati per l'IA. Si può rileggere più volte, finché il piano non cambia.
+Il passaggio è obbligatorio: --leggi annota in Progetti/NOME/tagli_visti.json cosa è passato da CapCut, anche se l'utente non ha cambiato niente.
 I progetti di CapCut si leggono soltanto, mai scritti: draft_content.json è testo in chiaro (CapCut 10).
 """
 import argparse
@@ -25,9 +27,8 @@ from pathlib import Path
 os.environ["MONTA_BOZZA"] = "1"  # prima di importare common: qui si lavora in piccolo, come nelle bozze
 import subs  # noqa: E402
 import timeline  # noqa: E402
-from common import PROJECTS, STYLES, StudioError, cli, load_json, load_plan, probe, project_dir, resolve_anchor, save_json  # noqa: E402
+from common import CAPCUT, PROJECTS, STYLES, StudioError, cli, load_json, load_plan, probe, project_dir, resolve_anchor, save_json  # noqa: E402
 
-INDEX = Path(os.environ.get("LOCALAPPDATA", "")) / "CapCut/User Data/Projects/com.lveditor.draft/root_meta_info.json"
 SPARE = 6.0  # secondi in più per lato quando il pezzo va prima composto (gioco e webcam)
 norm = lambda p: os.path.normcase(os.path.normpath(str(p)))
 clock = lambda t: f"{int(t // 60)}:{t % 60:04.1f}"
@@ -59,6 +60,9 @@ class FromPlan:
         rows = timeline.clips_base(p, media)
         return rows, [{"id": s["id"], "file": str(r["file"]), "zero": s["start"] - r["inn"] / self.out["fps"] * s["speed"], "vel": s["speed"], "da": s["start"], "a": s["start"] + s["src_len"]}
                       for r, s in zip(rows, p["timeline"])]
+
+    def pieces(self):
+        return [[Path(self.p["sources"][s["source"]]["path"]).name, s["start"], s["start"] + s["src_len"], s["id"]] for s in self.p["timeline"]]
 
     def put(self, pieces):
         """I pezzi nell'ordine nuovo. Gli effetti già messi restano sul loro istante della sorgente, o se ne vanno con il pezzo tolto."""
@@ -116,6 +120,9 @@ class FromStyle:
             at += n
         return rows, cuts
 
+    def pieces(self):
+        return [[Path(c["file"]).name, c["da"], c["a"], c["id"]] for c in self.found["clip"]]
+
     def put(self, pieces):
         return self.hook.rimetti(self.pdir, self.video, pieces)
 
@@ -145,8 +152,34 @@ def send(name, video):
     rows, cuts = s.clips(folder)
     fps, end = s.out["fps"], rows[-1]["end"]
     (folder / f"{title}.xml").write_text(timeline.xmeml(title, {"preset": {"output": s.out}, "duration": end / fps}, [rows], [rows]), encoding="utf-8")
-    save_json(folder / "mandato.json", {"quando": time.time(), "piano": stamp(s.files), "fps": fps, "tagli": cuts})
+    save_json(folder / "mandato.json", {"quando": time.time(), "piano": stamp(s.files), "fps": fps, "tagli": cuts, "visti": s.pieces()})
     print(f"{len(cuts)} clip, {clock(end / fps)}, {fps} fps\nDa importare in CapCut (Importa > Timeline): {(folder / f'{title}.xml').resolve()}")
+
+
+def note(name, rows):
+    """Aggiunge a tagli_visti.json i pezzi passati da CapCut: [file, da, a]."""
+    f = project_dir(name) / "tagli_visti.json"
+    old = load_json(f) if f.is_file() else []
+    every = dict.fromkeys((r[0], round(r[1], 3), round(r[2], 3)) for r in [*old, *rows])
+    replace(f, (compact([list(r) for r in every]) + "\n").encode("utf-8"))
+
+
+def seen(name, video):
+    """Un pezzo ritoccato dopo va bene; uno nuovo, o allungato di molto, deve ripassare da CapCut."""
+    f, new = project_dir(name) / "tagli_visti.json", []
+    known = load_json(f) if f.is_file() else []
+    for file, a, b, i in source(name, video).pieces():
+        at, unseen = a, b - a
+        for lo, hi in sorted((lo, hi) for g, lo, hi in known if g == file):
+            lo, hi = max(lo, at), min(hi, b)
+            if hi > lo:
+                at, unseen = hi, unseen - (hi - lo)
+        if unseen > min(5, .9 * (b - a)):
+            new.append(i)
+    if new:
+        raise StudioError(f"tagli mai visti in CapCut: {', '.join(new[:12])}{'...' if len(new) > 12 else ''}. Il passaggio è obbligatorio, anche con \"fai tu\": "
+                          f"capcut.py {' '.join(filter(None, (name, video)))} --manda, aspetta che l'utente li guardi in CapCut, poi --leggi")
+    print("Tagli già visti in CapCut.")
 
 
 def written(material):
@@ -181,9 +214,9 @@ def look(draft, ours):
 
 
 def find(ours, since):
-    if not INDEX.is_file():
-        raise StudioError("non trovo i progetti di CapCut su questo PC")
-    for d in sorted(load_json(INDEX)["all_draft_store"], key=lambda d: -d.get("tm_draft_modified", 0)):
+    if not CAPCUT.is_file():
+        raise StudioError("non trovo CapCut su questo PC: installalo (winget install ByteDance.CapCut) e aprilo una volta")
+    for d in sorted(load_json(CAPCUT)["all_draft_store"], key=lambda d: -d.get("tm_draft_modified", 0)):
         if d.get("tm_draft_modified", 0) / 1e6 < since:  # salvato prima dell'invio: non c'entra e non si apre
             break
         f = Path(d["draft_fold_path"]) / "draft_content.json"
@@ -248,6 +281,8 @@ def read(name, video, trial):
                 replace(f, (before / f.name).read_bytes())
             s = source(name, video)
         saved = apply(s, sent, folder, title, mine, more, texts, pieces, said, trial)
+        if saved:
+            note(name, [*sent.get("visti", []), *source(name, video).pieces(), *((Path(x["file"]).name, x["da"], x["a"]) for x in more)])
     except BaseException:
         saved = False
         raise
@@ -289,9 +324,12 @@ def main():
     ap.add_argument("--manda", action="store_true")
     ap.add_argument("--leggi", action="store_true")
     ap.add_argument("--prova", action="store_true")
+    ap.add_argument("--visti", action="store_true")
     a = ap.parse_args()
-    if a.manda == a.leggi:
-        ap.error("serve --manda oppure --leggi")
+    if a.manda + a.leggi + a.visti != 1:
+        ap.error("serve --manda, --leggi oppure --visti")
+    if a.visti:
+        return seen(a.project, a.video)
     send(a.project, a.video) if a.manda else read(a.project, a.video, a.prova)
 
 

@@ -14,7 +14,7 @@ Si copia **il modo di montare**: ritmo, struttura, formato, testi, uso dell'audi
 Se non puoi sentire l'audio, dillo: genere e atmosfera della musica chiedili all'utente.
 
 ## 3. Confronta con l'utente
-In un messaggio breve: cosa hai visto, cosa riprenderai, cosa cambierà con le sue clip. Nello stesso messaggio chiedi, insieme, solo le cose che il video non dice:
+In un messaggio breve, lo stesso del riepilogo del progetto, così basta un solo sì: cosa hai visto, cosa riprenderai, cosa cambierà con le sue clip. Nello stesso messaggio chiedi, insieme, solo le cose che il video non dice:
 - quali parti gli interessano davvero e quali non vuole riprendere;
 - che genere di musica preferisce, se è diverso da quello del riferimento;
 - voci sue e degli amici: tenerle? con i sottotitoli?
@@ -35,4 +35,4 @@ Canzone, clip e cosa tenere fuori cambiano a ogni video: stanno nelle "Domande p
 Se il riferimento usa qualcosa che il programma non fa, scrivi un piccolo script nella cartella dello stile. Non modificare `Programma/`: un aggiornamento lo sovrascriverebbe.
 
 ## 5. Prova
-Monta 15-30 secondi con le clip dell'utente, verifica come in `AGENTS.md`, confronta la griglia con quella del riferimento e di' cosa hai ripreso e cosa no. Riporta ogni correzione dell'utente in `REGOLE.md`.
+Se il video dura fino a un minuto, la prova è il video stesso. Se è più lungo, e solo con uno stile nuovo, al posto dell'assaggio monta prima 15-30 secondi con le clip dell'utente, tagli in CapCut compresi, e correggi finché gli piace. Verifica come in `AGENTS.md`, confronta la griglia con quella del riferimento e di' cosa hai ripreso e cosa no. Riporta ogni correzione dell'utente in `REGOLE.md`.

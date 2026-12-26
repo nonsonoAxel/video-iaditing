@@ -4,6 +4,7 @@
   python Programma/monta.py NOME --finale    il video vero, a piena risoluzione: una volta sola, a bozza approvata
 
 Si ferma prima del render se `verify.py --cuts` trova un ERRORE; con --forza va avanti lo stesso.
+Si ferma anche se l'utente non ha ancora visto i tagli in CapCut (capcut.py): qui --forza non vale.
 """
 import argparse
 import os
@@ -22,7 +23,7 @@ if args.finale:
 else:
     os.environ["MONTA_BOZZA"] = "1"  # prima di importare common, che la legge; la ereditano anche gli script lanciati qui
 
-from common import PROGRAM, StudioError, cli, expand_effects, final_video, load_plan, rel, resolve_anchor, work_dir  # noqa: E402
+from common import PROGRAM, StudioError, cli, cuts_seen, expand_effects, final_video, load_plan, rel, resolve_anchor, work_dir  # noqa: E402
 
 
 def run(script, *more, may_fail=False):
@@ -46,6 +47,7 @@ def effect_times(p, soon_s=.4, written_s=1.0, apart_s=.7):
 def main():
     began, name = time.time(), args.project
     p = load_plan(name)
+    cuts_seen(name)
     wrong, text = run("verify.py", name, "--cuts", may_fail=True)
     if wrong and not args.forza:
         print(text)
