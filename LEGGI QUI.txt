@@ -61,10 +61,11 @@ Alla fine ti lascia due cose in "3 - Video pronti":
 - il video finito, da pubblicare
 - i file per correggerlo a mano in CapCut, Premiere o DaVinci, se vuoi sistemare tu il lavoro dell'IA
 
-Per cambiare qualcosa hai quindi due strade. Lo fai tu nel programma di editing, oppure lo scrivi
-nella stessa chat, con i minuti:
-
-   a 0:22 mi tagli l'ultima parola, a 0:40 abbassa la musica
+Per cambiare qualcosa hai tre strade:
+- Apri la pagina "Rivedi..." che ti indica l'IA: guardi il video e premi un pulsante dove vuoi una
+  correzione o un effetto. Alla fine premi "Copia le note" e le incolli nella stessa chat.
+- Lo scrivi in chat, con i minuti: a 0:22 mi tagli l'ultima parola, a 0:40 abbassa la musica
+- Lo sistemi tu nel programma di editing.
 
 Per un altro stile: "creiamo uno stile nuovo da questo video", con il file o il link.
 

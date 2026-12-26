@@ -20,7 +20,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 import subs
-from common import FONTS, LIBRARY, StudioError, cli, encoder_args, expand_effects, ffmpeg, effect_duration, final_video, load_json, load_plan, project_dir, rel, resolve_anchor, tool, work_dir
+from common import FONTS, LIBRARY, StudioError, cli, encoder_args, expand_effects, ffmpeg, effect_duration, final_video, gpu_decode, load_json, load_plan, probe, project_dir, rel, resolve_anchor, tool, work_dir
 
 DIRS = {"left": (-1, 0), "right": (1, 0), "top": (0, -1), "bottom": (0, 1), "top-left": (-1, -.8), "top-right": (1, -.8)}
 
@@ -254,6 +254,20 @@ class Fx:
             s *= 1 - q
         return x, y, s, sway
 
+    def busy(self):
+        """Tratti [da, a) in fotogrammi in cui c'è qualcosa da disegnare: gli altri non passano da Python."""
+        if self.cfg.get("cam_drift"):
+            return [(0, self.n)]
+        spans = ([z[:2] for z in self.zooms + self.dims + self.warm + self.snow + self.texts] + [(o["a"], o["b"]) for o in self.objects]
+                 + [(f[0], f[0] + .5) for f in self.flashes] + [(s[0], s[0] + .4) for s in self.shakes])
+        out = []
+        for a, b in sorted((max(0, int(a * self.fps) - 1), min(self.n, int(b * self.fps) + 2)) for a, b in spans):
+            if out and a <= out[-1][1] + 15:
+                out[-1][1] = max(b, out[-1][1])
+            elif b > a:
+                out.append([a, b])
+        return out
+
     def frame(self, f, i):
         t, f, W, H = i / self.fps, f.copy(), self.W, self.H
         x0, y0, w, h = self.panel(t, "cam")
@@ -264,7 +278,8 @@ class Fx:
                 z = max(z, 1 + (k - 1) * min(ease((t - a) / att), ease((b - t) / rel_s) if rel_s else 1))
         c = f[y0:y0 + h, x0:x0 + w]
         cx, cy = w * .46 + 800 * drift * math.sin(t * .7), h * .46 + 600 * drift * math.sin(t * .53)
-        c[:] = cv2.warpAffine(c, np.float32([[z, 0, cx * (1 - z)], [0, z, cy * (1 - z)]]), (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        if z != 1 or drift:
+            c[:] = cv2.warpAffine(c, np.float32([[z, 0, cx * (1 - z)], [0, z, cy * (1 - z)]]), (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         for a, b, name in self.dims:
             if a <= t < b:
                 m = min(ease((t - a) / (self.in_s or .22)), ease((b - t) / (self.out_s or .22)))
@@ -323,7 +338,7 @@ class Fx:
         return f
 
     def reader(self, ss=0.0, n=None):
-        return subprocess.Popen([tool("ffmpeg"), "-v", "error", "-ss", f"{ss:.4f}", "-i", str(self.clean), *(["-frames:v", str(n)] if n else []),
+        return subprocess.Popen([tool("ffmpeg"), "-v", "error", *gpu_decode(), "-ss", f"{ss:.4f}", "-i", str(self.clean), *(["-frames:v", str(n)] if n else []),
                                  "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE, bufsize=self.W * self.H * 3)
 
     def read(self, proc):
@@ -372,31 +387,44 @@ class Fx:
         out.parent.mkdir(parents=True, exist_ok=True)
         kit = work_dir(self.name) / "capcut_kit"
         self.mix_sounds(kit / "effetti.wav")
-        src, limit = self.reader(), 10 ** ((self.p["preset"]["audio"]["limit_db"] - .6) / 20)
+        if abs(probe(self.clean)["video_duration"] - self.dur) > 1.5 / self.fps:
+            raise StudioError("il video di base non corrisponde al piano: rilancia render.py")
+        busy, limit = self.busy(), 10 ** ((self.p["preset"]["audio"]["limit_db"] - .6) / 20)
 
+        # Dalla pipe arrivano solo i tratti con effetti: setpts li rimette al loro secondo sopra il video intero
+        pts, seen, end = "N", 0, 0
+        for a, b in busy:
+            pts += f"+gte(N,{seen})*{a - end}"
+            seen, end = seen + b - a, b
+        on = "+".join(f"between(n,{a},{b - 1})" for a, b in busy)
         fonts = os.path.relpath(FONTS, build).replace("\\", "/")
         dst = subprocess.Popen(
             [tool("ffmpeg"), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{self.W}x{self.H}", "-r", str(self.fps), "-i", "-",
-             "-i", str(self.clean), "-i", str(kit / "effetti.wav"), "-filter_complex",
-             f"[0:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,ass=subs.ass:fontsdir={fonts}[v];"
+             *gpu_decode(), "-i", str(self.clean), "-i", str(kit / "effetti.wav"), "-filter_complex",
+             f"[0:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setpts='round(({pts})/{self.fps}/TB)'[fxv];"
+             f"[1:v]setpts=round(N/{self.fps}/TB),format=yuv420p[base];[base][fxv]overlay=eof_action=pass:repeatlast=0:enable='{on}',format=yuv420p,ass=subs.ass:fontsdir={fonts}[v];"
              f"[2:a]aformat=channel_layouts=stereo[fx];[1:a][fx]amix=inputs=2:normalize=0:duration=first,alimiter=limit={limit:.4f}:level=false:latency=true,aresample=48000[a]",
              "-map", "[v]", "-map", "[a]", *encoder_args(), "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
              "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE, cwd=build)
         with ThreadPoolExecutor(8) as pool:
-            queue, i = deque(), 0
-            while True:
-                f = self.read(src) if i < self.n else None
-                if f is not None:
+            queue, done = deque(), 0
+            for a, b in busy:
+                src = self.reader(max(0, a / self.fps - .002), b - a)
+                for i in range(a, b):
+                    f = self.read(src)
+                    if f is None:
+                        break
                     queue.append(pool.submit(self.frame, f, i))
-                    i += 1
-                if queue and (f is None or len(queue) > 16):
-                    dst.stdin.write(queue.popleft().result().data)
-                if f is None and not queue:
-                    break
+                    done += 1
+                    if len(queue) > 16:
+                        dst.stdin.write(queue.popleft().result().data)
+                src.stdout.close()
+                src.wait()
+            while queue:
+                dst.stdin.write(queue.popleft().result().data)
         dst.stdin.close()
-        src.stdout.close()
-        if dst.wait() or i != self.n:
-            raise StudioError(f"effetti incompleti: {i} fotogrammi su {self.n}. Se il piano è cambiato, rilancia render.py")
+        if dst.wait() or done != seen:
+            raise StudioError(f"effetti incompleti: {done} fotogrammi su {seen}. Se il piano è cambiato, rilancia render.py")
         return out
 
 

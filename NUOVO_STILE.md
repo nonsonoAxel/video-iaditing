@@ -28,7 +28,7 @@ Canzone, clip e cosa tenere fuori cambiano a ogni video: stanno nelle "Domande p
   - `layouts`: per ogni disposizione `regions`, cioè quale zona della clip (`region`) finisce in quale rettangolo `dst` [x, y, larghezza, altezza]. `frame` è la clip intera. `subtitle_y`: altezza dei sottotitoli. Facoltativi: `fade_in_s`, `target_lufs`, `blur`, `brightness`, `lowpass_hz`, `audio_fade_out_s`.
   - `subtitles`: font, `size`, colori, `max_words`, `max_chars`, `uppercase`, `strip_punctuation`. `active_color` è la parola pronunciata.
   - `titles` (targhette) e `cards` (frasi al centro) servono solo se lo stile li usa: i campi si leggono in `Programma/titles.py`.
-  - `effects.defaults`: aspetto di partenza di ogni effetto. Limiti facoltativi in `effects`, che `verify.py --cuts` controlla da solo: `avoid` (effetti da non usare mai), `max_zooms`, `min_s` (durata minima per tipo), `max_dim_s` (sfocatura massima), `no_text_on` (inquadrature senza scritte), `max_silence_s` (secondi senza parole, solo per video parlati). Quando l'utente boccia qualcosa, mettilo qui oltre che in `REGOLE.md`.
+  - `effects.defaults`: aspetto di partenza di ogni effetto. Limiti facoltativi in `effects`, che `verify.py --cuts` controlla da solo: `avoid` (effetti da non usare mai), `max_zooms`, `min_s` (durata minima per tipo), `max_dim_s` (sfocatura massima), `no_text_on` (inquadrature senza scritte), `max_silence_s` (secondi senza parole, solo per video parlati). Se l'utente boccia qualcosa che si può misurare, il limite va qui; in `REGOLE.md` basta nominarlo.
   - `audio`: volume finale; `per_source` pareggia clip registrate a volumi diversi.
 - **`inquadrature/<nome>.json`:** solo se la registrazione va ritagliata (facecam, gioco, barre). La crea `Programma/calibrate_crop.py`.
 

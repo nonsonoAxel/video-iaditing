@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisione</title>
+<style>
+:root { color-scheme: dark; --bg: #16181a; --panel: #1f2225; --line: #33383c; --text: #eceae5; --soft: #a3a7a8; --clip: #454c51; --clip2: #3a4044; --now: #d9d6cd; --doubt: #c8493a; --note: #e9b44c; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; background: var(--bg); color: var(--text); font: 15px/1.4 "Segoe UI", system-ui, sans-serif; display: grid; grid-template-columns: minmax(0, 1fr) 350px; }
+button, textarea { font: inherit; color: inherit; }
+button { background: #2b3034; border: 1px solid var(--line); border-radius: 5px; padding: 7px 11px; cursor: pointer; }
+button:hover { background: #394045; }
+button:focus-visible, textarea:focus-visible, .note:focus-visible { outline: 2px solid var(--note); outline-offset: 1px; }
+main { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 14px; min-width: 0; min-height: 0; }
+video { flex: 1; min-height: 0; width: 100%; background: #000; border-radius: 4px; }
+#errore { display: none; padding: 14px; background: #47231e; border-radius: 4px; }
+#barra { position: relative; height: 34px; display: flex; cursor: pointer; flex: none; }
+#barra .c { height: 100%; background: var(--clip); border-right: 1px solid var(--bg); overflow: hidden; font-size: 11px; line-height: 34px; text-align: center; white-space: nowrap; color: var(--soft); }
+#barra .c:nth-child(even) { background: var(--clip2); }
+#barra .c.dubbia { background: var(--doubt); color: #fff; }
+#barra .c.ora { box-shadow: inset 0 -4px var(--now); }
+#ago { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #fff; pointer-events: none; }
+.segno { position: absolute; top: -5px; width: 7px; height: 7px; margin-left: -3px; border-radius: 50%; background: var(--note); pointer-events: none; }
+#adesso { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 34px; font-variant-numeric: tabular-nums; }
+#adesso b { font-size: 17px; }
+#motivo { color: #f0998d; }
+#dubbi { margin-left: auto; }
+#tasti { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+#tasti span { color: var(--soft); margin: 0 1px 0 9px; }
+#tasti small { color: var(--soft); margin-right: 5px; }
+#guida { color: var(--soft); font-size: 13px; }
+aside { background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+aside h1 { font-size: 16px; margin: 0; padding: 14px 16px 2px; overflow-wrap: anywhere; }
+#visto { padding: 0 16px 12px; color: var(--soft); font-size: 13px; border-bottom: 1px solid var(--line); }
+#note { flex: 1; overflow: auto; min-height: 0; }
+#vuoto { padding: 16px; color: var(--soft); }
+.note { padding: 10px 16px; border-bottom: 1px solid var(--line); cursor: pointer; overflow-wrap: anywhere; }
+.note:hover { background: #262a2d; }
+.note.scelta { background: #2b3034; cursor: default; }
+.note .dove { font-variant-numeric: tabular-nums; color: var(--note); margin-right: 8px; }
+.note p { margin: 3px 0 0; color: var(--soft); white-space: pre-wrap; }
+.note textarea { width: 100%; margin: 8px 0; padding: 7px 9px; min-height: 58px; resize: vertical; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
+.scelte { margin-top: 8px; }
+.riga { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
+.riga button { padding: 4px 7px; font-size: 13px; }
+.riga .via { margin-left: auto; }
+.riga .acceso { background: var(--now); border-color: var(--now); color: #1d1f21; }
+footer { padding: 12px 16px; border-top: 1px solid var(--line); }
+#copia { width: 100%; padding: 11px; background: var(--note); border-color: var(--note); color: #1d1604; font-weight: 600; }
+#copia:hover { background: #f3c469; }
+#copia:disabled { opacity: .4; cursor: default; }
+#esito { margin: 8px 0 0; font-size: 13px; color: var(--soft); min-height: 18px; }
+@media (max-width: 900px) { body { height: auto; grid-template-columns: minmax(0, 1fr); } video { flex: none; max-height: 60vh; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<main>
+  <div id="errore"></div>
+  <video id="v" controls preload="metadata"></video>
+  <div id="barra"></div>
+  <div id="adesso"><b id="clip"></b><span id="punto"></span><span id="motivo"></span><button id="dubbi"></button></div>
+  <div id="tasti"></div>
+  <div id="guida">Spazio: play e pausa. Frecce: 5 secondi, con Maiusc un fotogramma. Su e giù: clip prima e dopo. Numeri: i pulsanti qui sopra.</div>
+</main>
+<aside>
+  <h1 id="nome"></h1>
+  <div id="visto"></div>
+  <div id="note"></div>
+  <footer><button id="copia">Copia le note</button><p id="esito" role="status"></p></footer>
+</aside>
+<script>
+"use strict";
+const D = /*DATI*/null, C = D.clip, $ = id => document.getElementById(id), v = $("v");
+const TIPI = [["Perfetta", "perfetta"], "La clip deve", ["iniziare prima", "deve iniziare prima"], ["iniziare dopo", "deve iniziare dopo"], ["finire prima", "deve finire prima"],
+  ["finire dopo", "deve finire dopo"], ["sparire", "da togliere"], "", ["Effetto qui", "effetto"], ["Voce o sottotitolo", "voce o sottotitolo"], ["Musica o drop", "musica o drop"], ["Altro", "altro"]];
+const EFFETTI = ["scritta", "lampo", "zoom", "rallenty", "scossa", "suono", "icona o bandiera"];
+let note = [], visti = new Set(), scelta = null, salva = true;
+
+const el = (tag, props = {}, ...figli) => { const e = Object.assign(document.createElement(tag), props); e.append(...figli); return e; };
+const limita = t => Math.min(Math.max(0, t), D.durata - .05);
+const quale = t => { let i = C.length - 1; while (i && t < C[i].t0 - .001) i--; return i; };
+const nellaClip = t => { const c = C[quale(t)]; return c.da + (t - c.t0) * c.vel; };
+const ora = (t, dec = 0) => { const k = Math.round(t * 10 ** dec) / 10 ** dec, s = (k % 60).toFixed(dec); return Math.floor(k / 60) + ":" + s.padStart(dec ? dec + 3 : 2, "0"); };
+const conta = (n, uno, tanti) => n + " " + (n === 1 ? uno : tanti);
+
+function memoria() {
+  try { localStorage.setItem(D.chiave, JSON.stringify({ note, visti: [...visti], t: v.currentTime })); }
+  catch { if (salva) $("esito").textContent = "Questo browser non conserva le note: copiale prima di chiudere la pagina."; salva = false; }
+}
+function vai(t) { v.currentTime = limita(t); aggiorna(); }
+
+// ------------------------------------------------ note
+function segna(tipo) {
+  v.pause();
+  let t = limita(v.currentTime), i = quale(t);
+  // che una clip finisce troppo presto lo si nota quando è già partita quella dopo
+  if (tipo === "deve finire dopo" && i && t - C[i].t0 < 4) t = C[i].t0 - .05;
+  scelta = { t, tipo, nota: "", ...(tipo === "effetto" && { effetti: [] }) };
+  note.push(scelta);
+  mostra();
+}
+function sposta(t) { scelta.t = limita(t); vai(scelta.t); mostra(); }
+function mostra() {
+  note.sort((a, b) => a.t - b.t);
+  const lista = $("note");
+  lista.replaceChildren();
+  if (!note.length) lista.append(el("div", { id: "vuoto", textContent: "Quando vedi qualcosa premi un pulsante: il video si ferma e il punto è segnato. Se vuoi aggiungi due parole." }));
+  for (const n of note) {
+    const i = quale(n.t), box = el("div", { className: "note" }, el("span", { className: "dove", textContent: ora(n.t) }), `Clip ${C[i].id}, ${n.tipo}${n.effetti?.length ? ": " + n.effetti.join(", ") : ""}`);
+    if (n === scelta) {
+      box.classList.add("scelta");
+      const testo = el("textarea", { value: n.nota, placeholder: n.effetti ? "Cosa vuoi vedere? Per una scritta, il testo" : "Nota (facoltativa). Invio: il video riparte" });
+      testo.setAttribute("aria-label", "Nota");
+      testo.oninput = () => { n.nota = testo.value; memoria(); };
+      testo.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); chiudi(); v.play(); } };
+      const b = (textContent, onclick, extra = {}) => el("button", { textContent, onclick, ...extra });
+      if (n.effetti) box.append(el("div", { className: "riga scelte" }, ...EFFETTI.map(x => b(x, () => { n.effetti = n.effetti.includes(x) ? n.effetti.filter(y => y !== x) : [...n.effetti, x]; mostra(); }, { className: n.effetti.includes(x) ? "acceso" : "" }))));
+      box.append(testo,
+        el("div", { className: "riga" }, b("−1 s", () => sposta(n.t - 1)), b("−0,1", () => sposta(n.t - .1)), b("−1 fot.", () => sposta(n.t - 1 / D.fps)), b("+1 fot.", () => sposta(n.t + 1 / D.fps)), b("+0,1", () => sposta(n.t + .1)), b("+1 s", () => sposta(n.t + 1))),
+        el("div", { className: "riga" }, b("Clip prima", () => sposta(C[i].t0 - .05), { disabled: !i }), b("Clip dopo", () => sposta(C[i + 1].t0), { disabled: i === C.length - 1 }),
+          b("Elimina", () => { if (!n.nota || confirm("Eliminare questa nota?")) { note = note.filter(x => x !== n); chiudi(); } }, { className: "via" })));
+      lista.append(box);
+      testo.focus();  // sempre: a cursore fuori, le cifre scritte premerebbero i pulsanti
+    } else {
+      if (n.nota) box.append(el("p", { textContent: n.nota }));
+      box.tabIndex = 0;
+      box.onclick = () => { v.pause(); scelta = n; vai(n.t); mostra(); };
+      box.onkeydown = e => { if (e.key === "Enter") box.onclick(); };
+      lista.append(box);
+    }
+  }
+  document.querySelectorAll(".segno").forEach(x => x.remove());
+  for (const n of note) { const s = el("div", { className: "segno" }); s.style.left = n.t / D.durata * 100 + "%"; $("barra").append(s); }
+  $("copia").disabled = !note.length;
+  $("copia").textContent = note.length ? `Copia ${conta(note.length, "nota", "note")}` : "Copia le note";
+  lista.querySelector(".scelta")?.scrollIntoView({ block: "nearest" });
+  memoria();
+}
+function chiudi() { scelta = null; mostra(); }
+
+function testo() {
+  const righe = note.map(n => JSON.stringify({ video: ora(n.t, 2), clip: C[quale(n.t)].id, secondo_clip: Math.round(nellaClip(n.t) * 100) / 100, tipo: n.tipo, ...(n.effetti?.length && { effetto: n.effetti.join(" + ") }), ...(n.nota.trim() && { nota: n.nota.trim() }) }));
+  return [`Revisione di ${D.video}: ${conta(note.length, "nota", "note")}, guardati ${ora(visti.size)} su ${ora(D.durata)}`, ...righe].join("\n");
+}
+$("copia").onclick = async () => {
+  const t = testo();
+  let ok = true;
+  try { await navigator.clipboard.writeText(t); }
+  catch { const a = el("textarea", { value: t }); document.body.append(a); a.select(); ok = document.execCommand("copy"); a.remove(); }
+  $("esito").textContent = ok ? "Copiato: incollalo in chat." : "Il browser ha bloccato la copia: seleziona il testo dalla finestra e copialo.";
+  if (!ok) prompt("Copia questo testo:", t);
+};
+
+// ------------------------------------------------ video e barra
+function aggiorna() {
+  const t = v.currentTime, i = quale(t), c = C[i];
+  $("ago").style.left = t / D.durata * 100 + "%";
+  $("barra").querySelector(".ora")?.classList.remove("ora");
+  $("barra").children[i].classList.add("ora");
+  $("clip").textContent = "Clip " + c.id;
+  $("punto").textContent = `${ora(t)} nel video, secondo ${nellaClip(t).toFixed(1).replace(".", ",")} della clip`;
+  $("motivo").textContent = c.dubbio;
+  $("visto").textContent = `Guardati ${ora(visti.size)} su ${ora(D.durata)}`;
+}
+v.ontimeupdate = () => {
+  if (!v.paused) { visti.add(Math.floor(v.currentTime)); if (Math.floor(v.currentTime) % 5 === 0) memoria(); }
+  aggiorna();
+};
+v.onpause = memoria;
+v.onplay = () => { if (scelta) chiudi(); };
+v.onerror = () => { $("errore").style.display = "block"; $("errore").textContent = `Non riesco ad aprire ${D.video}. Se è stato spostato o rifatto, chiedi in chat di rifare questa pagina.`; };
+$("barra").onclick = e => { const r = $("barra").getBoundingClientRect(); vai((e.clientX - r.left) / r.width * D.durata); };
+
+for (const c of C) {
+  const x = el("div", { className: "c" + (c.dubbio ? " dubbia" : ""), title: `Clip ${c.id}, ${ora(c.t0)}${c.dubbio ? "\n" + c.dubbio : ""}` });
+  x.style.width = c.d / D.durata * 100 + "%";
+  $("barra").append(x);
+}
+$("barra").append(el("div", { id: "ago" }));
+const etichette = () => C.forEach((c, i) => { const x = $("barra").children[i]; x.textContent = x.clientWidth > c.id.length * 7 + 4 ? c.id : ""; });
+addEventListener("resize", etichette);
+
+const dubbie = C.filter(c => c.dubbio);
+$("dubbi").hidden = !dubbie.length;
+$("dubbi").textContent = `Vai al prossimo dubbio (${dubbie.length})`;
+$("dubbi").onclick = () => vai((dubbie.find(c => c.t0 > v.currentTime + .1) || dubbie[0]).t0);
+
+const azioni = [];
+for (const x of TIPI) {
+  if (typeof x === "string") { $("tasti").append(el("span", { textContent: x && x + ":" })); continue; }
+  azioni.push(() => segna(x[1]));
+  $("tasti").append(el("button", { onclick: azioni.at(-1) }, el("small", { textContent: azioni.length % 10 }), x[0]));
+}
+addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA" || e.ctrlKey || e.altKey || e.metaKey) return;
+  const i = quale(v.currentTime), f = {
+    " ": () => e.target.tagName === "BUTTON" ? null : v.paused ? v.play() : v.pause(),
+    ArrowLeft: () => vai(v.currentTime - (e.shiftKey ? 1 / D.fps : 5)), ArrowRight: () => vai(v.currentTime + (e.shiftKey ? 1 / D.fps : 5)),
+    ArrowUp: () => vai(C[Math.max(0, i - 1)].t0), ArrowDown: () => vai(C[Math.min(C.length - 1, i + 1)].t0),
+  }[e.key] || (/^\d$/.test(e.key) && azioni[(+e.key || 10) - 1]);
+  if (!f || (e.key === " " && e.target.tagName === "BUTTON")) return;
+  e.preventDefault(); e.stopPropagation(); f();
+}, true);
+
+document.title = "Revisione di " + D.nome;
+$("nome").textContent = D.nome;
+try { const m = JSON.parse(localStorage.getItem(D.chiave)); if (m) { note = m.note; visti = new Set(m.visti); v.addEventListener("loadedmetadata", () => vai(m.t), { once: true }); } } catch {}
+v.src = D.url;
+etichette(); mostra(); aggiorna();
+</script>
+</body>
+</html>

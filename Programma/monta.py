@@ -70,6 +70,10 @@ def main():
         print(f"Immagini da aprire: prima e dopo ogni taglio {files[0]}; {'effetti' if times else 'panoramica'} {files[1]}")
     print(f"{'VIDEO FINALE' if args.finale else 'BOZZA'} {rel(video)}, {p['duration']:.1f}s, fatta in {time.time() - began:.0f}s"
           + ("" if args.finale else f". Quando va bene: monta.py {name} --finale"))
+    if args.finale:
+        lost, page = run("revisione.py", name, "--video", str(video), may_fail=True)
+        if not lost:
+            print(f"Pagina per rivederlo e segnare le correzioni: {page.splitlines()[-2]}")
     return failed
 
 

@@ -4,12 +4,14 @@
   python Programma/look.py Progetti/NOME/clip.mp4 --from 10 --to 20 --every 0.5
   python Programma/look.py Progetti/NOME/clip.mp4 --times 12.4,12.5,12.6
   python Programma/look.py --cuts NOME                       prima/dopo ogni taglio del montaggio
+  python Programma/look.py --cuts NOME VIDEO                 lo stesso per un video fatto da una griglia di clip: "dopo" è a metà dissolvenza
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from common import FONTS, StudioError, base_video, cli, ffmpeg, final_video, load_plan, owner_dir, probe, project_dir, rel, temp_dir
+from revisione import segments
 
 FONT = "Montserrat-ExtraBold.ttf"
 
@@ -64,7 +66,14 @@ def main():
     ap.add_argument("--times")
     a = ap.parse_args()
 
-    if a.cuts:
+    if a.cuts and a.video:
+        video = Path(a.video).resolve()
+        if not video.is_file():
+            raise StudioError(f"video mancante: {a.video}")
+        fps = probe(video)["fps_avg"]
+        times = [t for s in segments(a.cuts, project_dir(a.cuts), video, fps)[0][1:] for t in (s["t0"] - 1.5 / fps, s["t0"] + 4.5 / fps)] or [0.0]
+        name, folder = f"cuts_{video.stem}", project_dir(a.cuts) / "look"
+    elif a.cuts:
         p = load_plan(a.cuts)
         video = base_video(a.cuts, p["plan"])
         if not video.is_file():  # effetti scritti dopo il primo render: la base pulita non è stata ancora rifatta

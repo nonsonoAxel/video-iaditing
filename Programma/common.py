@@ -187,10 +187,35 @@ def encoder_args():
     """Prova davvero NVENC: l'encoder può essere elencato ma non funzionare."""
     r = ffmpeg(["-f", "lavfi", "-i", "color=s=640x360:d=0.2", "-c:v", "h264_nvenc", "-f", "null", "-"], check=False)
     if r.returncode == 0:
-        return ("-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq", "-rc", "vbr", "-cq", "19", "-b:v", "0",
+        return ("-c:v", "h264_nvenc", "-preset", "p4", "-tune", "hq", "-rc", "vbr", "-cq", "19", "-b:v", "0",
                 "-maxrate", "40M", "-bufsize", "80M", "-profile:v", "high", "-pix_fmt", "yuv420p")
     print("AVVISO: h264_nvenc non disponibile, uso libx264 (più lento).", file=sys.stderr)
     return ("-c:v", "libx264", "-preset", "medium", "-crf", "18", "-profile:v", "high", "-pix_fmt", "yuv420p")
+
+
+GPU_DEVICE = ("-init_hw_device", "vulkan=vk:0", "-filter_hw_device", "vk")
+
+
+@lru_cache
+def gpu():
+    """Filtri sulla scheda video (Vulkan): li prova davvero; se manca, il lavoro resta sul processore."""
+    r = ffmpeg([*GPU_DEVICE, "-f", "lavfi", "-i", "color=s=640x360:d=0.1", "-vf", f"format=yuv420p,hwupload,{gpu_scale(1280, 720)},gblur_vulkan=sigma=3,"
+                "hwdownload,format=yuv420p", "-f", "null", "-"], check=False)
+    if r.returncode:
+        print("AVVISO: filtri sulla scheda video non disponibili, uso il processore (più lento).", file=sys.stderr)
+    return r.returncode == 0
+
+
+@lru_cache
+def gpu_decode():
+    """Opzioni da mettere prima di -i per decodificare con la scheda NVIDIA; vuote se non c'è. I formati che non regge passano da soli al processore."""
+    r = ffmpeg(["-init_hw_device", "cuda=cu", "-f", "lavfi", "-i", "color=s=64x64:d=0.1", "-f", "null", "-"], check=False)
+    return ("-hwaccel", "cuda") if r.returncode == 0 else ()
+
+
+def gpu_scale(w, h, extra=""):
+    """Ridimensiona sulla scheda video; il fotogramma deve essere già stato caricato con hwupload."""
+    return (f"libplacebo=w={w}:h={h}:upscaler=lanczos:downscaler=lanczos:format=yuv420p:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv{extra}")
 
 
 # ---------------------------------------------------------------- Piano
@@ -382,8 +407,8 @@ def load_plan(name):
 
 # ---------------------------------------------------------------- Layout
 
-def layout_filter(src, dst, layout, profile, info, out, tag):
-    """Compone le regioni di un layout. Usato sia dal render sia dall'anteprima di calibrazione."""
+def layout_filter(src, dst, layout, profile, info, out, tag, on_gpu=False):
+    """Compone le regioni di un layout. Usato sia dal render sia dall'anteprima di calibrazione. on_gpu vuole GPU_DEVICE nel comando."""
     W, H, regions = out["width"], out["height"], layout["regions"]
     parts = [f"[{src}]split={len(regions)}" + "".join(f"[{tag}r{i}]" for i in range(len(regions)))]
     for i, r in enumerate(regions):
@@ -392,7 +417,10 @@ def layout_filter(src, dst, layout, profile, info, out, tag):
         crop, fit = f"[{tag}r{i}]crop={w}:{h}:{x}:{y}", r.get("fit", "cover")
         cover = f"scale={dw}:{dh}:force_original_aspect_ratio=increase:flags=lanczos:out_range=tv,crop={dw}:{dh}"
         contain = f"scale={dw}:{dh}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos:out_range=tv"
-        if fit == "cover":
+        if on_gpu and fit in ("cover", "contain"):
+            parts.append(f"{crop},setsar=1,format=yuv420p,hwupload,{gpu_scale(dw, dh, f':fit_mode={fit}:fillcolor=black')},"
+                         f"hwdownload,format=yuv420p,setsar=1[{tag}s{i}]")
+        elif fit == "cover":
             parts.append(f"{crop},{cover},setsar=1,format=yuv420p[{tag}s{i}]")
         elif fit == "contain":
             parts.append(f"{crop},{contain},pad={dw}:{dh}:-1:-1,setsar=1,format=yuv420p[{tag}s{i}]")

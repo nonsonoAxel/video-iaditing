@@ -11,7 +11,7 @@ Un assistente IA (Claude Code, Codex o T3 Code) monta i tuoi video sul tuo PC Wi
 2. Apri la cartella `video-iaditing` come **progetto** nell'assistente e scrivi *"facciamo la configurazione iniziale"*.
 3. **Un video = una chat nuova in quel progetto.** Scrivi *"monta il video nuovo"* e rispondi alle domande.
 
-Ricevi il **video finito** e i **file per correggerlo** in CapCut, Premiere o DaVinci. Gli originali non vengono modificati. Il programma non carica niente online, ma l'IA vede i fotogrammi e le trascrizioni che le servono.
+Ricevi il **video finito**, una **pagina per rivederlo** (premi un pulsante dove vuoi una correzione o un effetto e incolli le note in chat) e i **file per correggerlo** in CapCut, Premiere o DaVinci. Gli originali non vengono modificati. Il programma non carica niente online, ma l'IA vede i fotogrammi e le trascrizioni che le servono.
 
 ```text
 video-iaditing/     il PROGETTO da aprire

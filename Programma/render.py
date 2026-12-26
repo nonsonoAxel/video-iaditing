@@ -14,17 +14,17 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import subs
-from common import FONTS, IMAGE_EXT, StudioError, base_video, cli, encoder_args, ffmpeg, filter_args, layout_filter, load_plan, rel, work_dir
+from common import FONTS, GPU_DEVICE, IMAGE_EXT, StudioError, base_video, cli, encoder_args, ffmpeg, filter_args, gpu, gpu_decode, gpu_scale, layout_filter, load_plan, rel, work_dir
 
 SEEK_MARGIN = 2.0
-CACHE_VERSION = 1  # da aumentare se cambia il modo in cui si tagliano i segmenti
+CACHE_VERSION = 2  # da aumentare se cambia il modo in cui si tagliano i segmenti
 AFORMAT = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
 
 
 def seg_input(s, src):
     """Seek vicino al segmento, poi trim esatto nel grafo: evita di decodificare tutta la sorgente ogni volta."""
     seek = max(0.0, s["start"] - SEEK_MARGIN)
-    return seek, ["-threads", "4", "-ss", f"{seek:.6f}", "-t", f"{s['start'] - seek + s['src_len'] + 1:.6f}", "-i", src["path"]]
+    return seek, [*(GPU_DEVICE if gpu() else ()), *gpu_decode(), "-threads", "4", "-ss", f"{seek:.6f}", "-t", f"{s['start'] - seek + s['src_len'] + 1:.6f}", "-i", src["path"]]
 
 
 def seg_audio(s, src, idx, seek, dst, look={}):
@@ -49,23 +49,36 @@ def seg_video(s, p, idx, seek, dst, tag):
     # Si sottrae l'inizio esatto del taglio e non STARTPTS: con sorgenti VFR il primo fotogramma può
     # arrivare in ritardo e STARTPTS anticiperebbe tutto il video rispetto all'audio.
     parts = [f"[{idx}:v:0]trim=start={a:.6f}:end={a + s['src_len']:.6f},setpts=(PTS-{a:.6f}/TB)/{s['speed']},"
-             f"fps={fps}:start_time=0,tpad=stop_mode=clone:stop=-1,trim=end_frame={n},setpts=N/{fps}/TB[{tag}n]",
-             layout_filter(f"{tag}n", f"{tag}l", p["preset"]["layouts"][s["layout"]], p["profile"], src, out, tag)]
+             f"fps={fps}:start_time=0,tpad=stop_mode=clone:stop=-1,trim=end_frame={n + 8},setpts=round(N/{fps}/TB)[{tag}n]",
+             layout_filter(f"{tag}n", f"{tag}l", p["preset"]["layouts"][s["layout"]], p["profile"], src, out, tag, gpu())]
     z = s.get("zoom")
     if z and z["scale"] > 1:
         W, H, k = out["width"], out["height"], z["scale"]
         cx, cy = z.get("cx", 0.5), z.get("cy", 0.5)
+        size = f"format=yuv420p,hwupload,{gpu_scale(W, H)},hwdownload" if gpu() else f"scale={W}:{H}:flags=lanczos"
         parts.append(f"[{tag}l]crop=w='trunc({W}/{k}/2)*2':h='trunc({H}/{k}/2)*2':x='clip({cx}*iw-ow/2,0,iw-ow)':"
-                     f"y='clip({cy}*ih-oh/2,0,ih-oh)',scale={W}:{H}:flags=lanczos,setsar=1,format=yuv420p[{dst}]")
+                     f"y='clip({cy}*ih-oh/2,0,ih-oh)',{size},format=yuv420p,setsar=1[{dst}]")
     else:
         parts.append(f"[{tag}l]null[{dst}]")
     look = p["preset"]["layouts"][s["layout"]]  # effetti facoltativi del layout, usati dall'intro
-    extra = ([f"scale=iw/2:-2,gblur=sigma={look['blur'] / 2},scale={out['width']}:{out['height']}:flags=bicubic"] if look.get("blur") else []) + (
+    W, H, blur = out["width"], out["height"], look.get("blur", 0) / 2
+    soft = (f"format=yuv420p,hwupload,{gpu_scale(W // 4 * 2, H // 4 * 2)},gblur_vulkan=sigma={blur}:size={min(127, int(blur * 6) | 1)},{gpu_scale(W, H)},"
+            "hwdownload,format=yuv420p" if gpu() else f"scale=iw/2:-2,gblur=sigma={blur},scale={W}:{H}:flags=bicubic")
+    extra = ([soft] if blur else []) + (
         [f"eq=brightness={look['brightness']}"] if look.get("brightness") else []) + (
         [f"fade=t=in:d={look['fade_in_s']}"] if look.get("fade_in_s") else [])
     if extra:
         parts[-1] = parts[-1].removesuffix(f"[{dst}]") + "," + ",".join(extra) + f",setsar=1,format=yuv420p[{dst}]"
+    # Margine di 8 fotogrammi (copie dell'ultimo) per i filtri della scheda; il taglio esatto è qui
+    parts[-1] = parts[-1].removesuffix(f"[{dst}]") + f",trim=end_frame={n}[{dst}]"
     return ";".join(parts)
+
+
+def cut_encoder():
+    """Quasi senza perdita, per i pezzi intermedi."""
+    if "h264_nvenc" in encoder_args():
+        return ["-c:v", "h264_nvenc", "-preset", "p1", "-rc", "constqp", "-qp", "12", "-bf", "0"]
+    return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "12"]
 
 
 def cut_all(p):
@@ -73,16 +86,14 @@ def cut_all(p):
     Il nome è l'impronta di tutto ciò che lo determina: a un nuovo render si rifanno solo i pezzi cambiati."""
     cache = p["build"] / "cache"
     cache.mkdir(exist_ok=True)
-    nvenc = "h264_nvenc" in encoder_args()
-    enc = (["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "constqp", "-qp", "12"] if nvenc
-           else ["-c:v", "libx264", "-preset", "veryfast", "-crf", "12"])
+    nvenc, enc = "h264_nvenc" in encoder_args(), cut_encoder()
 
     def cut(s):
         src = p["sources"][s["source"]]
         layout = p["preset"]["layouts"][s["layout"]]
         key = [CACHE_VERSION, str(src["path"]), src["path"].stat().st_mtime_ns, s["start"], s["frames"], s["speed"], s.get("zoom"),
                s.get("gain_db"), layout["regions"], (p["profile"] or {}).get("regions"), (p["profile"] or {}).get("reference"),
-               p["preset"]["output"], nvenc]
+               p["preset"]["output"], nvenc, gpu()]
         extra = {k: v for k, v in layout.items() if k in ("blur", "brightness", "fade_in_s", "lowpass_hz", "audio_fade_out_s")}
         if extra:
             key.append(extra)
@@ -113,8 +124,7 @@ def focus_clip(p, s):
     w = {**s, "start": s["start"] - d, "frames": 2 * n, "duration": 2 * d, "src_len": 2 * d}
     seek, args = seg_input(w, src)
     out = p["build"] / f"focus_{s['id']}.mkv"
-    ffmpeg([*args, "-filter_complex", seg_video(w, p, 0, seek, "v", "g"), "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast",
-            "-crf", "12", out])
+    ffmpeg([*args, "-filter_complex", seg_video(w, p, 0, seek, "v", "g"), "-map", "[v]", *cut_encoder(), "-pix_fmt", "yuv420p", out])
     return out, d
 
 
@@ -155,10 +165,16 @@ def render(p, name):
     inputs, graph, count = [], [], 0
     files = cut_all(p)
     for i, (f, g) in enumerate(zip(files, gains(p, files))):
-        inputs += ["-i", f]
-        graph.append(f"[{i}:v]setpts=N/{out['fps']}/TB[v{i}];[{i}:a]volume={g:.2f}dB,aformat=sample_fmts=fltp[a{i}]")
+        inputs += ["-vn", "-i", f]
+        graph.append(f"[{i}:a]volume={g:.2f}dB,aformat=sample_fmts=fltp[a{i}]")
         count += 1
-    graph.append("".join(f"[v{i}][a{i}]" for i in range(len(tl))) + f"concat=n={len(tl)}:v=1:a=1[vcat][acat]")
+    # Il video entra come un file solo: un'unica decodifica sulla scheda, anche con cento pezzi
+    pieces = p["build"] / "pezzi.txt"
+    pieces.write_text("".join(f"file 'cache/{f.name}'\n" for f in files), encoding="utf-8")
+    inputs += [*gpu_decode(), "-f", "concat", "-an", "-i", pieces]
+    graph.append(f"[{count}:v]setpts=round(N/{out['fps']}/TB),fps={out['fps']},format=yuv420p[vcat];"
+                 + "".join(f"[a{i}]" for i in range(len(tl))) + f"concat=n={len(tl)}:v=0:a=1[acat]")
+    count += 1
 
     last = "vcat"
     for i, s in enumerate(tl):
@@ -236,7 +252,10 @@ def render(p, name):
     fonts = os.path.relpath(FONTS, p["build"]).replace("\\", "/")
     graph.append(f"[{last}]split[vm][vc];[vm]ass=subs.ass:fontsdir={fonts},format=yuv420p[vsub]")
 
-    enc = [*encoder_args(), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart"]
+    video = encoder_args()
+    if p["plan"].get("effects"):  # base di passaggio: preset veloce e più bit, la compressione buona la fa effects.py
+        video = [{"p4": "p1", "40M": "80M", "80M": "160M"}.get(v, v) for v in video]
+    enc = [*video, "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart"]
     master = base_video(name, p["plan"])
     master.parent.mkdir(parents=True, exist_ok=True)
     ffmpeg([*inputs, *filter_args(";".join(graph), p["build"]),
